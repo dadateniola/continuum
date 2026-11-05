@@ -10,7 +10,7 @@ import {
 } from "react";
 
 // Types
-import type { PageAnimation } from "./types";
+import type { SiteConfig } from "./types";
 
 // Type Definitions
 export type StageStatus = "entering" | "active" | "exiting";
@@ -20,8 +20,10 @@ export type StageEntry = {
   id: number;
   path: string;
   status: StageStatus;
-  /** Path that was on top when this entry was created. */
+  /** Path that was on top when this entry was created (null on first load). */
   from: string | null;
+  /** Path that made this entry exit (null until it exits). */
+  to: string | null;
 };
 
 type EngineState = {
@@ -30,24 +32,20 @@ type EngineState = {
 };
 
 type EngineAction =
-  | { type: "NAVIGATE"; path: string }
+  | { type: "NAVIGATE"; path: string; maxStages: number }
   | { type: "ENTERED"; id: number }
   | { type: "EXITED"; id: number };
 
 type EngineContextValue = {
   state: EngineState;
   dispatch: React.Dispatch<EngineAction>;
-  animation: PageAnimation;
+  site: SiteConfig;
 };
-
-// Constants
-/** Most stages mounted at once. When exceeded, the oldest (bottom) are dropped. */
-export const MAX_STAGES = 4;
 
 // Reducer
 const createInitialState = (path: string): EngineState => ({
   // First load shows the page without an enter animation.
-  entries: [{ id: 0, path, status: "active", from: null }],
+  entries: [{ id: 0, path, status: "active", from: null, to: null }],
   seq: 0,
 });
 
@@ -62,11 +60,11 @@ const engineReducer = (
 
       const id = state.seq + 1;
 
-      // Everything that isn't already leaving starts leaving.
+      // Everything that isn't already leaving starts leaving, towards this path.
       let entries = state.entries.map((entry) =>
         entry.status === "exiting"
           ? entry
-          : { ...entry, status: "exiting" as const },
+          : { ...entry, status: "exiting" as const, to: action.path },
       );
 
       entries.push({
@@ -74,9 +72,12 @@ const engineReducer = (
         path: action.path,
         status: "entering",
         from: top?.path ?? null,
+        to: null,
       });
 
-      if (entries.length > MAX_STAGES) entries = entries.slice(-MAX_STAGES);
+      if (entries.length > action.maxStages) {
+        entries = entries.slice(-action.maxStages);
+      }
 
       return { entries, seq: id };
     }
@@ -108,10 +109,10 @@ const EngineContext = createContext<EngineContextValue | null>(null);
 
 // Provider
 export const TransitionProvider = ({
-  animation,
+  site,
   children,
 }: {
-  animation: PageAnimation;
+  site: SiteConfig;
   children: React.ReactNode;
 }) => {
   const pathname = usePathname();
@@ -121,16 +122,15 @@ export const TransitionProvider = ({
     createInitialState,
   );
 
+  const maxStages = site.maxStages ?? 4;
+
   // Layout effect: the new stage mounts (and its enter animation sets its
   // starting state) before the browser paints the new route.
   useLayoutEffect(() => {
-    dispatch({ type: "NAVIGATE", path: pathname });
-  }, [pathname]);
+    dispatch({ type: "NAVIGATE", path: pathname, maxStages });
+  }, [pathname, maxStages]);
 
-  const value = useMemo(
-    () => ({ state, dispatch, animation }),
-    [state, animation],
-  );
+  const value = useMemo(() => ({ state, dispatch, site }), [state, site]);
 
   return (
     <EngineContext.Provider value={value}>{children}</EngineContext.Provider>
@@ -141,9 +141,7 @@ export const TransitionProvider = ({
 export const useTransitionEngine = () => {
   const context = useContext(EngineContext);
   if (!context) {
-    throw new Error(
-      "useTransitionEngine must be used inside TransitionProvider",
-    );
+    throw new Error("useTransitionEngine must be used inside TransitionProvider");
   }
   return context;
 };

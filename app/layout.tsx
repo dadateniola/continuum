@@ -15,7 +15,7 @@ const archivo = Archivo({
 
 // Metadata
 export const metadata: Metadata = {
-  title: "Continuum",
+  title: { default: "Continuum", template: "%s — Continuum" },
   description: "A work in progress",
 };
 

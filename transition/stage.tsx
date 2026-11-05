@@ -13,7 +13,9 @@ import {
 import type { StageEntry, StageStatus } from "./engine";
 
 // Imports
+import { cn } from "@/utils/cn";
 import { useTransitionEngine } from "./engine";
+import { resolveTransition } from "./routing";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 
 // Type Definitions
@@ -25,6 +27,7 @@ type StageApi = {
   stageRef: React.RefObject<HTMLDivElement | null>;
   scrollerRef: React.RefObject<HTMLDivElement | null>;
   contentRef: React.RefObject<HTMLDivElement | null>;
+  layersRef: React.RefObject<Record<string, HTMLDivElement | null>>;
 };
 
 // Context
@@ -40,42 +43,63 @@ export const Stage = ({
   isTop: boolean;
   children: React.ReactNode;
 }) => {
-  const { id, path, from, status } = entry;
-  const { dispatch, animation } = useTransitionEngine();
+  const { id, path, from, to, status } = entry;
+  const { dispatch, site } = useTransitionEngine();
 
   // Refs
   const stageRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const layersRef = useRef<Record<string, HTMLDivElement | null>>({});
+
+  // The (from → to) pair currently driving this stage, if any
+  const pair = useMemo(() => {
+    if (status === "entering") return { from, to: path };
+    if (status === "exiting" && to) return { from: path, to };
+    return null;
+  }, [status, from, to, path]);
+
+  const transitionName = pair
+    ? resolveTransition(site, pair.from, pair.to).name
+    : undefined;
 
   // Lifecycle: each stage runs its own enter / exit
   useLayoutEffect(() => {
+    const layers = Object.fromEntries(
+      Object.entries(layersRef.current).filter(([, el]) => el),
+    ) as Record<string, HTMLDivElement>;
+
     const els = {
       stage: stageRef.current!,
       scroller: scrollerRef.current!,
       content: contentRef.current!,
+      layers,
     };
-    const info = { path, from };
 
     if (status === "active") {
       // Inline styles only live for the duration of a transition.
-      gsap.set(els.stage, { clearProps: "all" });
+      gsap.set([els.stage, ...Object.values(layers)], { clearProps: "all" });
       // Triggers created while the stage was transformed measured wrong.
       ScrollTrigger.refresh();
       return;
     }
 
+    if (!pair) return;
+
+    const { transition } = resolveTransition(site, pair.from, pair.to);
     let anim: gsap.core.Animation;
 
     if (status === "entering") {
       const done = () => dispatch({ type: "ENTERED", id });
-      anim = animation.enter(els, info);
+      anim = transition.enter(els, pair);
 
       // A zero-duration animation (reduced motion) may already be complete.
       if (anim.progress() === 1) done();
       else anim.eventCallback("onComplete", done);
     } else {
-      anim = animation.exit(els, info, () => dispatch({ type: "EXITED", id }));
+      anim = transition.exit(els, pair, () =>
+        dispatch({ type: "EXITED", id }),
+      );
     }
 
     // Kill (not revert) on status change or unmount: the next animation
@@ -83,7 +107,7 @@ export const Stage = ({
     return () => {
       anim.kill();
     };
-  }, [status, id, path, from, animation, dispatch]);
+  }, [status, id, pair, site, dispatch]);
 
   // Focus: once the new page is visible, move keyboard / screen reader users
   // into it. Not on first load, and not if they already focused something in it.
@@ -103,7 +127,16 @@ export const Stage = ({
   }, [status, from]);
 
   const api = useMemo<StageApi>(
-    () => ({ id, path, status, isTop, stageRef, scrollerRef, contentRef }),
+    () => ({
+      id,
+      path,
+      status,
+      isTop,
+      stageRef,
+      scrollerRef,
+      contentRef,
+      layersRef,
+    }),
     [id, path, status, isTop],
   );
 
@@ -116,12 +149,12 @@ export const Stage = ({
       <div
         ref={stageRef}
         data-stage={status}
+        data-path={path}
+        data-transition={transitionName}
         inert={isExiting}
         aria-hidden={isExiting || undefined}
-        className="absolute inset-0 bg-page-cream overflow-hidden"
+        className={cn("absolute inset-0 overflow-hidden", site.stage.className)}
       >
-        {/* Optional stage-level layers (dim overlay, reveal…) go here, as siblings of the scroller */}
-
         {/* Scroller: each page scrolls on its own; the document never does */}
         <div
           ref={scrollerRef}
@@ -136,6 +169,19 @@ export const Stage = ({
             {children}
           </div>
         </div>
+
+        {/* Layers from site/stage.ts, as siblings of the scroller */}
+        {Object.entries(site.stage.layers ?? {}).map(([name, className]) => (
+          <div
+            key={name}
+            ref={(el) => {
+              layersRef.current[name] = el;
+            }}
+            data-layer={name}
+            aria-hidden
+            className={className}
+          />
+        ))}
       </div>
     </StageContext.Provider>
   );
