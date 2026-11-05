@@ -11,7 +11,7 @@ export const site = defineSite({
   routes,
   transitions,
   notFound: NotFound,
-  defaultTransition: "fade",
+  defaultTransition: "slide",
 
   // Optional: pick a transition for a (from → to) pair. Gets the matched
   // routes too (with their `group`). Return undefined to fall back to the

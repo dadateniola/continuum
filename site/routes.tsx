@@ -38,7 +38,7 @@ export const routes: RouteDefinition<TransitionName>[] = [
   //     id: "shop",
   //     label: "Shop",
   //     base: "/shop",
-  //     transition: "fade",
+  //     transition: "slide",
   //     routes: [
   //       { path: "", label: "Shop", component: ShopHome },       // → /shop
   //       { path: "/cart", label: "Cart", component: Cart },      // → /shop/cart

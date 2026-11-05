@@ -12,16 +12,20 @@ const seconds = (s: number) =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : s;
 
 export const transitions = defineTransitions(stage, {
-  // New page fades + settles in; old page shrinks back underneath.
-  fade: {
+  // New page slides up from the bottom; old page scales back and darkens
+  // underneath (overlay layer, see stage.tsx).
+  slide: {
     enter: ({ stage }) =>
       gsap.fromTo(
         stage,
-        { autoAlpha: 0, scale: 1.2 },
-        { autoAlpha: 1, scale: 1, duration: seconds(0.8), ease: "power3.out" },
+        { yPercent: 100 },
+        { yPercent: 0, duration: seconds(1), ease: "expo.inOut" },
       ),
-    exit: ({ stage }) =>
-      gsap.to(stage, { scale: 0.9, duration: seconds(0.8), ease: "power3.out" }),
+    exit: ({ stage, layers }) =>
+      gsap
+        .timeline({ defaults: { duration: seconds(1), ease: "expo.inOut" } })
+        .to(stage, { scale: 0.9, yPercent: 0 }, 0)
+        .to(layers.overlay, { opacity: 0.6 }, 0),
   },
 
   // Each transition receives the stage's elements:
