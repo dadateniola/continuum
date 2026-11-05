@@ -1,28 +1,15 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-
 // Imports
-import Home from "@/components/pages/home";
-import Work from "@/components/pages/work";
-import About from "@/components/pages/about";
-import Contact from "@/components/pages/contact";
-import NotFound from "@/components/pages/not-found";
+import AppShell from "@/components/shell/app-shell";
 
-const AppLayout = () => {
-  const pathname = usePathname();
-
-  return pathname === "/" ? (
-    <Home />
-  ) : pathname === "/about" ? (
-    <About />
-  ) : pathname === "/work" ? (
-    <Work />
-  ) : pathname === "/contact" ? (
-    <Contact />
-  ) : (
-    <NotFound />
+// Server layout. It must render {children}: that is what makes Next run the
+// catch-all page, so notFound() can set the 404 status. Children render null.
+const PagesLayout = ({ children }: LayoutProps<"/">) => {
+  return (
+    <>
+      <AppShell />
+      {children}
+    </>
   );
 };
 
-export default AppLayout;
+export default PagesLayout;

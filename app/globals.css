@@ -85,4 +85,9 @@
   hr {
     @apply border-soft-linen;
   }
+
+  /* Programmatic focus targets (page headings after navigation) */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
 }

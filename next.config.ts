@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
-  partialPrefetching: true,
+  partialPrefetching: false, // true serves unknown URLs with a 200
   turbopack: {
     rules: {
       "*.css": {
