@@ -135,11 +135,10 @@ export const Stage = ({
       });
       enterContextsRef.current.push(ctx);
 
-      const done = () => dispatch({ type: "ENTERED", id });
-
-      // A zero-duration animation (reduced motion) may already be complete.
-      if (anim.progress() === 1) done();
-      else anim.eventCallback("onComplete", done);
+      // Fires straight away if already complete (zero duration under reduced
+      // motion), never if killed. Unlike eventCallback("onComplete"), it
+      // doesn't replace an onComplete the transition set itself.
+      anim.then(() => dispatch({ type: "ENTERED", id }));
     } else {
       anim = transition.exit(els, pair, () =>
         dispatch({ type: "EXITED", id }),

@@ -25,7 +25,7 @@ const StageLayers = () => {
       <div
         {...layer("overlay")}
         aria-hidden
-        className="absolute inset-0 bg-night-bordeaux opacity-0 pointer-events-none"
+        className="absolute inset-0 bg-black opacity-0 pointer-events-none"
       />
     </>
   );
