@@ -4,8 +4,10 @@ import {
   useRef,
   useMemo,
   useEffect,
+  useCallback,
   useContext,
   createContext,
+  createElement,
   useLayoutEffect,
 } from "react";
 
@@ -13,10 +15,14 @@ import {
 import type { StageEntry, StageStatus } from "./engine";
 
 // Imports
+import { cn } from "@/utils/cn";
 import { useTransitionEngine } from "./engine";
+import { resolveTransition } from "./routing";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 
 // Type Definitions
+type Query = (selector: string) => HTMLElement[];
+
 type StageApi = {
   id: number;
   path: string;
@@ -25,10 +31,40 @@ type StageApi = {
   stageRef: React.RefObject<HTMLDivElement | null>;
   scrollerRef: React.RefObject<HTMLDivElement | null>;
   contentRef: React.RefObject<HTMLDivElement | null>;
+  /** Selector scoped to this page's content. */
+  q: Query;
 };
 
 // Context
 const StageContext = createContext<StageApi | null>(null);
+
+// Helpers
+const warnedLayers = new Set<string>();
+
+/** Layer roots rendered by site Layers (anything marked data-layer outside the scroller). */
+const collectLayers = (
+  stage: HTMLElement,
+  scroller: HTMLElement,
+  names: readonly string[],
+) => {
+  const layers: Record<string, HTMLElement> = {};
+
+  stage.querySelectorAll<HTMLElement>("[data-layer]").forEach((el) => {
+    if (!scroller.contains(el)) layers[el.dataset.layer!] = el;
+  });
+
+  if (process.env.NODE_ENV !== "production") {
+    for (const name of names) {
+      if (layers[name] || warnedLayers.has(name)) continue;
+      warnedLayers.add(name);
+      console.warn(
+        `[transition] Layer "${name}" is declared in site/stage but not rendered by its Layers component.`,
+      );
+    }
+  }
+
+  return layers;
+};
 
 // Component
 export const Stage = ({
@@ -40,42 +76,73 @@ export const Stage = ({
   isTop: boolean;
   children: React.ReactNode;
 }) => {
-  const { id, path, from, status } = entry;
-  const { dispatch, animation } = useTransitionEngine();
+  const { id, path, from, to, status } = entry;
+  const { dispatch, site } = useTransitionEngine();
 
   // Refs
   const stageRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
+  /** Contexts holding everything `enter` animated, reverted once active. */
+  const enterContextsRef = useRef<gsap.Context[]>([]);
+
+  // The (from → to) pair currently driving this stage, if any
+  const pair = useMemo(() => {
+    if (status === "entering") return { from, to: path };
+    if (status === "exiting" && to) return { from: path, to };
+    return null;
+  }, [status, from, to, path]);
+
+  const transitionName = pair
+    ? resolveTransition(site, pair.from, pair.to).name
+    : undefined;
+
   // Lifecycle: each stage runs its own enter / exit
   useLayoutEffect(() => {
-    const els = {
-      stage: stageRef.current!,
-      scroller: scrollerRef.current!,
-      content: contentRef.current!,
-    };
-    const info = { path, from };
+    const stage = stageRef.current!;
+    const scroller = scrollerRef.current!;
+    const content = contentRef.current!;
 
     if (status === "active") {
-      // Inline styles only live for the duration of a transition.
-      gsap.set(els.stage, { clearProps: "all" });
+      // Undo every inline style enter set (stage, layers, their children…),
+      // handing the page back to its CSS. Newest first: in Strict Mode enter
+      // can run twice, and each context restores what the previous one left.
+      enterContextsRef.current.reverse().forEach((ctx) => ctx.revert());
+      enterContextsRef.current = [];
+
       // Triggers created while the stage was transformed measured wrong.
       ScrollTrigger.refresh();
       return;
     }
 
-    let anim: gsap.core.Animation;
+    if (!pair) return;
+
+    const els = {
+      stage,
+      scroller,
+      content,
+      layers: collectLayers(stage, scroller, site.stage.layers?.names ?? []),
+      q: gsap.utils.selector(stage) as Query,
+    };
+
+    const { transition } = resolveTransition(site, pair.from, pair.to);
+    let anim!: gsap.core.Animation;
 
     if (status === "entering") {
-      const done = () => dispatch({ type: "ENTERED", id });
-      anim = animation.enter(els, info);
+      const ctx = gsap.context(() => {
+        anim = transition.enter(els, pair);
+      });
+      enterContextsRef.current.push(ctx);
 
-      // A zero-duration animation (reduced motion) may already be complete.
-      if (anim.progress() === 1) done();
-      else anim.eventCallback("onComplete", done);
+      // Fires straight away if already complete (zero duration under reduced
+      // motion), never if killed. Unlike eventCallback("onComplete"), it
+      // doesn't replace an onComplete the transition set itself.
+      anim.then(() => dispatch({ type: "ENTERED", id }));
     } else {
-      anim = animation.exit(els, info, () => dispatch({ type: "EXITED", id }));
+      anim = transition.exit(els, pair, () =>
+        dispatch({ type: "EXITED", id }),
+      );
     }
 
     // Kill (not revert) on status change or unmount: the next animation
@@ -83,7 +150,7 @@ export const Stage = ({
     return () => {
       anim.kill();
     };
-  }, [status, id, path, from, animation, dispatch]);
+  }, [status, id, pair, site, dispatch]);
 
   // Focus: once the new page is visible, move keyboard / screen reader users
   // into it. Not on first load, and not if they already focused something in it.
@@ -102,9 +169,18 @@ export const Stage = ({
     target.focus({ preventScroll: true });
   }, [status, from]);
 
+  // Reads the ref only when called (in effects / handlers), never during render.
+  const q = useCallback<Query>(
+    (selector) =>
+      Array.from(
+        contentRef.current?.querySelectorAll<HTMLElement>(selector) ?? [],
+      ),
+    [],
+  );
+
   const api = useMemo<StageApi>(
-    () => ({ id, path, status, isTop, stageRef, scrollerRef, contentRef }),
-    [id, path, status, isTop],
+    () => ({ id, path, status, isTop, stageRef, scrollerRef, contentRef, q }),
+    [id, path, status, isTop, q],
   );
 
   const isExiting = status === "exiting";
@@ -116,12 +192,12 @@ export const Stage = ({
       <div
         ref={stageRef}
         data-stage={status}
+        data-path={path}
+        data-transition={transitionName}
         inert={isExiting}
         aria-hidden={isExiting || undefined}
-        className="absolute inset-0 bg-page-cream overflow-hidden"
+        className={cn("absolute inset-0 overflow-hidden", site.stage.className)}
       >
-        {/* Optional stage-level layers (dim overlay, reveal…) go here, as siblings of the scroller */}
-
         {/* Scroller: each page scrolls on its own; the document never does */}
         <div
           ref={scrollerRef}
@@ -136,6 +212,9 @@ export const Stage = ({
             {children}
           </div>
         </div>
+
+        {/* Layers from site/stage.tsx, as siblings of the scroller */}
+        {site.stage.Layers && createElement(site.stage.Layers)}
       </div>
     </StageContext.Provider>
   );
@@ -149,26 +228,30 @@ export const useStage = () => {
 };
 
 /**
- * useGSAP scoped to this page. Selectors resolve inside the page's content,
- * and `st()` points ScrollTriggers at this page's scroller.
+ * useGSAP scoped to this page. Selector strings in tweens resolve inside the
+ * page's content; `q()` does the same when you need the elements themselves;
+ * `st()` points ScrollTriggers at this page's scroller.
  *
  * @example
- * useStageGSAP(({ st }) => {
- *   gsap.from(".card", { y: 40, scrollTrigger: st({ trigger: ".cards" }) });
+ * useStageGSAP(({ st, q }) => {
+ *   const [first, ...rest] = q(".card");
+ *   gsap.from(rest, { y: 40, scrollTrigger: st({ trigger: first }) });
  * });
  */
 export const useStageGSAP = (
   callback: (ctx: {
     st: (vars: ScrollTrigger.Vars) => ScrollTrigger.Vars;
+    q: Query;
   }) => void | (() => void),
   dependencies: unknown[] = [],
 ) => {
-  const { scrollerRef, contentRef } = useStage();
+  const { scrollerRef, contentRef, q } = useStage();
 
   useGSAP(
     () =>
       callback({
         st: (vars) => ({ scroller: scrollerRef.current!, ...vars }),
+        q,
       }),
     { scope: contentRef, dependencies },
   );

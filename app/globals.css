@@ -1,30 +1,24 @@
 @import "tailwindcss";
-@import "../public/fonts/pp-fragment/fonts.css";
 
 /* Root */
 :root {
   /* Colors */
-  --page-cream: #fcfbe9;
-  --near-white: #fbf8f6;
-  --night-bordeaux: #3f1d25;
-  --dark-amaranth: #6e2133;
-  --soft-linen: #e3e1d4;
-  --ash-grey: #a5a593;
+  --background: #0e0e0e; /* html/body: shows around stages as they animate */
+  --foreground: #ededed;
+  --stage: #f4f3ef; /* every page's default ground */
+  --ink: #141414; /* text on the stage */
 }
 
 /* Theme */
 @theme inline {
-  /* Fonts */
-  --font-archivo: "Archivo", "Archivo Fallback", sans-serif;
-  --font-pp-fragment: "PP Fragment", ui-serif, Georgia, serif;
+  /* Fonts (from app/layout.tsx) */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 
   /* Colors */
-  --color-page-cream: var(--page-cream);
-  --color-near-white: var(--near-white);
-  --color-night-bordeaux: var(--night-bordeaux);
-  --color-dark-amaranth: var(--dark-amaranth);
-  --color-soft-linen: var(--soft-linen);
-  --color-ash-grey: var(--ash-grey);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-stage: var(--stage);
+  --color-ink: var(--ink);
 }
 
 /* Utilities */
@@ -40,33 +34,9 @@
   @apply flex items-center justify-center;
 }
 
-/* Text Sizes */
-@utility base-16 {
-  @apply text-base font-archivo leading-[150%];
-}
-
-@utility title-base-16 {
-  @apply base-16 font-medium uppercase;
-}
-
-@utility headline-32 {
-  @apply text-[26px] md:text-[28px] lg:text-[30px] xl:text-[32px] font-pp-fragment font-light leading-[120%];
-}
-
-@utility headline-48 {
-  @apply text-[30px] md:text-[36px] lg:text-[40px] xl:text-[48px] font-pp-fragment font-light leading-[120%];
-}
-
-@utility headline-100 {
-  @apply text-[40px] md:text-[62px] lg:text-[85px] xl:text-[100px] font-pp-fragment font-light leading-[130%] uppercase;
-}
-
-@utility headline-120 {
-  @apply text-[52px] md:text-[74px] lg:text-[100px] xl:text-[120px] font-pp-fragment font-light leading-[100%] uppercase;
-}
-
 /* Base */
 @layer base {
+  /* The document never scrolls: each page scrolls inside its own stage. */
   html,
   body {
     position: fixed;
@@ -75,15 +45,11 @@
   }
 
   body {
-    @apply bg-page-cream text-night-bordeaux font-archivo;
+    @apply bg-background text-foreground font-sans;
   }
 
   button {
     @apply cursor-pointer;
-  }
-
-  hr {
-    @apply border-soft-linen;
   }
 
   /* Programmatic focus targets (page headings after navigation) */

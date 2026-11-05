@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Archivo } from "next/font/google";
+import { Geist } from "next/font/google";
 
 // CSS
 import "./globals.css";
@@ -8,20 +8,20 @@ import "./globals.css";
 import { cn } from "@/utils/cn";
 
 // Fonts
-const archivo = Archivo({
+const geistSans = Geist({
   subsets: ["latin"],
-  variable: "--font-archivo",
+  variable: "--font-geist-sans",
 });
 
 // Metadata
 export const metadata: Metadata = {
-  title: "Continuum",
-  description: "A work in progress",
+  title: { default: "Continuum", template: "%s — Continuum" },
+  description: "A page transition starter for Next.js and GSAP.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={cn("antialiased", archivo.variable)}>
+    <html lang="en" className={cn("antialiased", geistSans.variable)}>
       <body>{children}</body>
     </html>
   );

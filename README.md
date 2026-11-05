@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Continuum
 
-## Getting Started
-
-First, run the development server:
+A Next.js + GSAP starter where every route change is a page transition: pages
+stack, animate in and out, can be interrupted mid-way, and always match the URL
+(404s included).
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where things live
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Folder | What it is | Edit it? |
+| --- | --- | --- |
+| `site/` | Routes, transitions, stage setup, site config | Yes: this is the site |
+| `components/` | Pages, navbar, app shell | Yes |
+| `transition/` | The engine | No (only to improve the engine itself) |
+| `app/(pages)/` | Next wiring: 404 status, static params, titles | No |
+| `lib/gsap.ts` | GSAP + plugins, registered once | Only to add plugins |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Common tasks
 
-## Learn More
+- **Add a page:** create a component in `components/pages/`, add one line to
+  `site/routes.tsx`. Navbar, 404 handling, title and static generation follow.
+- **Add a transition:** add it to `site/transitions.ts`, then use it on a route
+  (`transition: "name"`), as the default (`site/index.ts`), or in a
+  `resolveTransition` rule for specific from → to pairs.
+- **Group routes** (sub-sites, sections): `defineGroup` in `site/routes.tsx`
+  prefixes paths, tags routes with `group`, and sets a shared transition.
+- **Animate extra elements** (overlays, curtains): add layers in
+  `site/stage.tsx`; transitions get them as `layers.<name>`.
+- **Animate inside a page:** `useStageGSAP(({ st, q }) => …)`. Selectors are
+  scoped to the page, `st()` points ScrollTriggers at the page's own scroller.
 
-To learn more about Next.js, take a look at the following resources:
+## Rules worth knowing
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- The document never scrolls; each page scrolls inside its own stage.
+- `position: fixed` inside a page isn't fixed (stages are transformed). Render
+  fixed UI through a portal in `components/shell/app-shell.tsx`.
+- In transitions, select with `q()` or the elements given, never globally:
+  several stages are mounted at once.
+- `exit` animations use `to()`, never `fromTo()`, so they continue from a
+  half-finished enter.
