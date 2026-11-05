@@ -24,6 +24,7 @@ export const transitions = defineTransitions(stage, {
   },
 
   // New page wipes up from the bottom; old page lifts and darkens (overlay layer).
+  // Select with q() (scoped to the stage), never global selectors.
   wipe: {
     enter: ({ stage }) =>
       gsap.fromTo(

@@ -2,21 +2,35 @@ import type { ComponentType } from "react";
 
 // Stage ------------------------------------------------------------------
 
-/** Extra stage layers: name → className. Rendered as siblings of the scroller. */
-export type LayerMap = Record<string, string>;
+/** Props that mark an element as a stage layer: spread them onto it. */
+export type LayerProps<N extends string = string> = { "data-layer": N };
 
-export type StageConfig<L extends LayerMap = LayerMap> = {
-  /** Classes for every stage element. Needs a solid background. */
-  className?: string;
-  /** Extra layers every stage gets (overlay, reveal…), animatable via `layers.<name>`. */
-  layers?: L;
+export type LayerSet<N extends string = string> = {
+  names: readonly N[];
+  /** `<div {...layer("overlay")} />` — typo-safe, autocompleted. */
+  layer(name: N): LayerProps<N>;
 };
 
-export type StageElements<L extends LayerMap = LayerMap> = {
+export type StageConfig<N extends string = string> = {
+  /** Classes for every stage element. Needs a solid background. */
+  className?: string;
+  /** Layer names (from `defineLayers`). Each becomes `layers.<name>` in transitions. */
+  layers?: LayerSet<N>;
+  /**
+   * Rendered inside every stage, next to the scroller. Free-form JSX: mark
+   * layer roots with `{...layer("name")}`; they can have any children.
+   * Can call `useStage()` to vary per page.
+   */
+  Layers?: ComponentType;
+};
+
+export type StageElements<N extends string = string> = {
   stage: HTMLDivElement;
   scroller: HTMLDivElement;
   content: HTMLDivElement;
-  layers: { [K in keyof L]: HTMLDivElement };
+  layers: Record<N, HTMLElement>;
+  /** Selector scoped to this stage: `q(".title")` never hits other stages. */
+  q: (selector: string) => HTMLElement[];
 };
 
 // Transitions ------------------------------------------------------------
@@ -34,13 +48,17 @@ export type TransitionContext = {
  * Rules:
  * - `exit` must use `to()` (never `fromTo()`) so it continues from wherever
  *   the stage currently is (it may be interrupted mid-enter).
+ * - Select with `q()` or the elements given, never global selectors: several
+ *   stages are mounted at once.
+ * - Everything `enter` animates is reverted when the page becomes active, so
+ *   it ends on its CSS state with no leftover inline styles.
  * - Stages are removed once the stage above them has entered. Call `done()`
  *   from `exit` only when the exit itself hides the stage (reveal animations).
  */
-export type PageTransition<L extends LayerMap = LayerMap> = {
-  enter(els: StageElements<L>, ctx: TransitionContext): gsap.core.Animation;
+export type PageTransition<N extends string = string> = {
+  enter(els: StageElements<N>, ctx: TransitionContext): gsap.core.Animation;
   exit(
-    els: StageElements<L>,
+    els: StageElements<N>,
     ctx: TransitionContext,
     done: () => void,
   ): gsap.core.Animation;
@@ -80,11 +98,11 @@ export type ResolveTransitionContext<T extends string = string> =
     toRoute: RouteDefinition<T> | null;
   };
 
-export type SiteConfig<L extends LayerMap = LayerMap, T extends string = string> = {
+export type SiteConfig<N extends string = string, T extends string = string> = {
   routes: RouteDefinition<T>[];
   notFound: ComponentType;
-  stage: StageConfig<L>;
-  transitions: Record<T, PageTransition<L>>;
+  stage: StageConfig<N>;
+  transitions: Record<T, PageTransition<N>>;
   defaultTransition: NoInfer<T>;
   /**
    * Optional: pick a transition for a (from, to) pair. Return undefined to fall

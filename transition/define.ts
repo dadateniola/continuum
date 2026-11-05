@@ -1,21 +1,28 @@
-// Typed identity helpers: they return what they're given, but let TypeScript
-// carry layer names and transition names from one site file to the next.
+// Typed helpers: they return what they're given (plus a little sugar), and let
+// TypeScript carry layer and transition names from one site file to the next.
 
 import type {
-  LayerMap,
+  LayerSet,
   SiteConfig,
   StageConfig,
   PageTransition,
 } from "./types";
 
-export const defineStage = <const L extends LayerMap>(stage: StageConfig<L>) =>
+export const defineLayers = <const N extends string>(
+  names: readonly N[],
+): LayerSet<N> => ({
+  names,
+  layer: (name) => ({ "data-layer": name }),
+});
+
+export const defineStage = <N extends string = never>(stage: StageConfig<N>) =>
   stage;
 
-export const defineTransitions = <L extends LayerMap, const T extends string>(
-  _stage: StageConfig<L>,
-  transitions: Record<T, PageTransition<L>>,
+export const defineTransitions = <N extends string, const T extends string>(
+  _stage: StageConfig<N>,
+  transitions: Record<T, PageTransition<N>>,
 ) => transitions;
 
-export const defineSite = <L extends LayerMap, T extends string>(
-  site: SiteConfig<L, T>,
+export const defineSite = <N extends string, T extends string>(
+  site: SiteConfig<N, T>,
 ) => site;

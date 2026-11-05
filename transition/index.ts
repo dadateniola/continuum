@@ -3,10 +3,16 @@
 export { Stages } from "./stages";
 export { useStage, useStageGSAP } from "./stage";
 export { TransitionProvider, useTransitionEngine } from "./engine";
-export { defineStage, defineTransitions, defineSite } from "./define";
+export {
+  defineSite,
+  defineStage,
+  defineLayers,
+  defineTransitions,
+} from "./define";
 
 export type {
-  LayerMap,
+  LayerSet,
+  LayerProps,
   SiteConfig,
   StageConfig,
   RouteParams,
