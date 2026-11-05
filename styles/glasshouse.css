@@ -1,0 +1,16 @@
+/* III — Glasshouse (brand: Stillglass): architectural glass · stone + mono · Inter Tight + Geist Mono */
+
+@theme {
+  --color-glass-stone: #f1efea; /* page ground */
+  --color-glass-ink: #1a1a18; /* text, buttons, pill nav */
+  --color-glass-body: #3e3d39; /* paragraphs */
+  --color-glass-muted: #5e5c57; /* secondary labels */
+  --color-glass-rule: #d3d0c8; /* hairlines */
+  --color-glass-chip: #c9c6bd; /* chip borders */
+  --color-glass-hero: #7f837d; /* home hero placeholder */
+}
+
+/* Uppercase mono labels: "● Product collection", "↳ Get a quote" */
+@utility glass-label {
+  @apply font-mono text-[11px] font-medium tracking-[0.08em] uppercase;
+}

@@ -1,0 +1,24 @@
+/* II — Reserve: retreat · blush + forest · Cormorant Garamond + Hanken Grotesk */
+
+@theme {
+  --color-reserve-blush: #f3ece6; /* light ground */
+  --color-reserve-forest: #232b22; /* dark ground */
+  --color-reserve-ink: #2a2620; /* text on blush */
+  --color-reserve-body: #4a443b; /* paragraphs on blush */
+  --color-reserve-muted: #6a6156; /* labels on blush */
+  --color-reserve-rule: #d9cfc4; /* hairlines on blush */
+  --color-reserve-cream: #efe8dc; /* text on forest */
+  --color-reserve-forest-rule: #45503f; /* hairlines on forest */
+  --color-reserve-light: #f5efe6; /* text on images, light buttons */
+  --color-reserve-hero: #4e5a45; /* landing hero placeholder */
+}
+
+/* Small caps labels: "Stay", "Enquire", "Menu" */
+@utility reserve-caps {
+  @apply font-hanken text-[13px] font-medium tracking-[0.08em] uppercase;
+}
+
+/* Thin display serif for headings and quotes */
+@utility reserve-serif {
+  @apply font-cormorant font-light;
+}

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 // Imports
 import { cn } from "@/utils/cn";
 import { routes } from "@/site/routes";
+import { isActiveRoute } from "@/utils/isActiveRoute";
 
 // Constants
 const NAV_ROUTES = routes.filter((route) => route.nav);
@@ -22,20 +23,27 @@ const Navbar = () => {
       </Link>
 
       <ul className="flex items-center gap-6">
-        {NAV_ROUTES.map(({ path, label }) => (
-          <li key={path}>
-            <Link
-              href={path}
-              aria-current={pathname === path ? "page" : undefined}
-              className={cn(
-                "transition-opacity duration-200",
-                pathname === path ? "opacity-100" : "opacity-50 hover:opacity-100",
-              )}
-            >
-              {label}
-            </Link>
-          </li>
-        ))}
+        {NAV_ROUTES.map(({ path, label }) => {
+          const isActive = isActiveRoute({ href: path, pathname });
+
+          return (
+            <li key={path}>
+              <Link
+                href={path}
+                // "page" only on the exact page; a parent section is "true"
+                aria-current={
+                  pathname === path ? "page" : isActive ? "true" : undefined
+                }
+                className={cn(
+                  "transition-opacity duration-200",
+                  isActive ? "opacity-100" : "opacity-50 hover:opacity-100",
+                )}
+              >
+                {label}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

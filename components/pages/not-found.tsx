@@ -1,18 +1,15 @@
 // Imports
-import Link from "next/link";
+import { PagePlaceholder } from "@/components/ui/page-placeholder";
 
-const NotFound = () => {
-  return (
-    <section className="min-h-screen px-6 custom-flex-center flex-col gap-6 text-center text-ink">
-      <h1 className="text-6xl font-medium tracking-tight">404</h1>
-
-      <p className="max-w-md text-ink/60">This page doesn&apos;t exist.</p>
-
-      <Link href="/" className="underline underline-offset-4">
-        Back home
-      </Link>
-    </section>
-  );
-};
+const NotFound = () => (
+  <PagePlaceholder
+    counter="404"
+    title="Not found"
+    className="bg-background text-index-text"
+    labelClassName="index-label text-index-muted"
+    titleClassName="text-[clamp(72px,12vw,180px)] leading-[0.86] tracking-[-0.055em]"
+    links={[{ href: "/", label: "Back to the index" }]}
+  />
+);
 
 export default NotFound;

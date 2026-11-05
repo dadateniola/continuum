@@ -34,8 +34,9 @@ const StageLayers = () => {
 
 export const stage = defineStage({
   // Solid background required: a stage is removed once the stage above it
-  // has fully entered, so it must cover what's underneath.
-  className: "bg-stage",
+  // has fully entered, so it must cover what's underneath. Each page paints
+  // its own ground on top; this is only the fallback.
+  className: "bg-background",
   layers,
   Layers: StageLayers,
 });
