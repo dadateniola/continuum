@@ -1,5 +1,6 @@
 // Every page transition the site can use. Add one here, then pick it per
-// route (routes.tsx → `transition`) or per pair (index.ts → resolveTransition).
+// route (routes.tsx → `transition`), per group (`defineGroup`), or per pair
+// (index.ts → resolveTransition).
 
 // Imports
 import { stage } from "./stage";
@@ -23,21 +24,22 @@ export const transitions = defineTransitions(stage, {
       gsap.to(stage, { scale: 0.9, duration: seconds(0.8), ease: "power3.out" }),
   },
 
-  // New page wipes up from the bottom; old page lifts and darkens (overlay layer).
-  // Select with q() (scoped to the stage), never global selectors.
-  wipe: {
-    enter: ({ stage }) =>
-      gsap.fromTo(
-        stage,
-        { clipPath: "inset(100% 0% 0% 0%)" },
-        { clipPath: "inset(0% 0% 0% 0%)", duration: seconds(1), ease: "expo.inOut" },
-      ),
-    exit: ({ stage, layers }) =>
-      gsap
-        .timeline({ defaults: { duration: seconds(1), ease: "expo.inOut" } })
-        .to(stage, { yPercent: -15 }, 0)
-        .to(layers.overlay, { opacity: 0.6 }, 0),
-  },
+  // Each transition receives the stage's elements:
+  //   { stage, scroller, content, layers, q }
+  // `q(".title")` selects inside this stage only. Several stages are mounted
+  // at once, so never use global selectors. `exit` must use to() (never
+  // fromTo()) so it can continue from a half-finished enter.
+  //
+  // wipe: {
+  //   enter: ({ stage }) =>
+  //     gsap.fromTo(
+  //       stage,
+  //       { clipPath: "inset(100% 0% 0% 0%)" },
+  //       { clipPath: "inset(0% 0% 0% 0%)", duration: seconds(1), ease: "expo.inOut" },
+  //     ),
+  //   exit: ({ stage }) =>
+  //     gsap.to(stage, { yPercent: -15, duration: seconds(1), ease: "expo.inOut" }),
+  // },
 });
 
 export type TransitionName = keyof typeof transitions;

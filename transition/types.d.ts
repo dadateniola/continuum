@@ -83,6 +83,20 @@ export type RouteDefinition<T extends string = string> = {
   transition?: T;
   /** Show in the navbar. */
   nav?: boolean;
+  /** Group (sub-site / section) this route belongs to. Set by `defineGroup`. */
+  group?: string;
+};
+
+export type GroupDefinition<T extends string = string> = {
+  /** Stamped on each route as `group`. */
+  id: string;
+  label: string;
+  /** Path prefix for every route in the group, e.g. "/atelier". */
+  base: string;
+  /** Default transition for the group's routes (a route's own wins). */
+  transition?: T;
+  /** Paths relative to `base`: "" is the group's home, "/work", "/work/:slug"… */
+  routes: RouteDefinition<T>[];
 };
 
 export type RouteMatch<T extends string = string> = {

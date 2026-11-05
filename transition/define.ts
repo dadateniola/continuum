@@ -6,6 +6,7 @@ import type {
   SiteConfig,
   StageConfig,
   PageTransition,
+  GroupDefinition,
 } from "./types";
 
 export const defineLayers = <const N extends string>(
@@ -26,3 +27,23 @@ export const defineTransitions = <N extends string, const T extends string>(
 export const defineSite = <N extends string, T extends string>(
   site: SiteConfig<N, T>,
 ) => site;
+
+/**
+ * A set of routes under one path prefix (a sub-site or section). Returns the
+ * group with its routes' paths prefixed, `group` stamped on each, and the
+ * group's transition as their default. Spread `group.routes` into the site's
+ * route list.
+ */
+export const defineGroup = <const T extends string = never>(
+  group: GroupDefinition<T>,
+): GroupDefinition<T> => ({
+  ...group,
+  routes: group.routes.map((route) => ({
+    ...route,
+    path:
+      "/" +
+      `${group.base}/${route.path}`.split("/").filter(Boolean).join("/"),
+    group: group.id,
+    transition: route.transition ?? group.transition,
+  })),
+});

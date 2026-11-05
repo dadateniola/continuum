@@ -13,9 +13,13 @@ export const site = defineSite({
   notFound: NotFound,
   defaultTransition: "fade",
 
-  // Optional per-pair rule; return undefined to use the route's `transition`.
-  // resolveTransition: ({ from, to }) =>
-  //   from === "/work" && to.startsWith("/work/") ? "zoom" : undefined,
+  // Optional: pick a transition for a (from → to) pair. Gets the matched
+  // routes too (with their `group`). Return undefined to fall back to the
+  // destination route's `transition`, then `defaultTransition`.
+  //
+  // resolveTransition: ({ fromRoute, toRoute }) =>
+  //   fromRoute?.group !== toRoute?.group ? "wipe" : undefined,
 
+  // Most stages mounted at once during rapid navigation (oldest dropped).
   maxStages: 4,
 });

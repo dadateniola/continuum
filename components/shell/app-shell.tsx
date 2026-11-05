@@ -15,7 +15,8 @@ const AppShell = () => {
         <Stages />
       </div>
 
-      {/* Portal root goes here later (z-2) */}
+      {/* Fixed UI that must sit above every page (modals, menus, sheets):
+          add a portal root here at z-2 and render into it with createPortal. */}
 
       <Navbar />
     </TransitionProvider>

@@ -5,6 +5,7 @@ export { useStage, useStageGSAP } from "./stage";
 export { TransitionProvider, useTransitionEngine } from "./engine";
 export {
   defineSite,
+  defineGroup,
   defineStage,
   defineLayers,
   defineTransitions,
@@ -21,5 +22,6 @@ export type {
   RouteDefinition,
   TransitionContext,
   RouteComponentProps,
+  GroupDefinition,
   ResolveTransitionContext,
 } from "./types";
