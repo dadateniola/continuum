@@ -13,7 +13,7 @@ type PagePlaceholderProps = {
   className: string;
   titleClassName?: string;
   labelClassName?: string;
-  links?: { href: string; label: string }[];
+  links?: { href: string; label: string; title?: string }[];
 };
 
 export const PagePlaceholder = ({
@@ -36,8 +36,14 @@ export const PagePlaceholder = ({
 
       {links.length > 0 && (
         <nav className="flex flex-wrap justify-center gap-6">
-          {links.map(({ href, label }) => (
-            <Link key={href} href={href} className="underline underline-offset-4">
+          {links.map(({ href, label, title }) => (
+            <Link
+              key={href}
+              href={href}
+              title={title}
+              aria-label={title}
+              className="underline underline-offset-4"
+            >
               {label}
             </Link>
           ))}

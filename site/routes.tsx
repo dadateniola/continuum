@@ -47,14 +47,15 @@ const atelier = defineGroup<TransitionName>({
   id: "atelier",
   label: "Atelier",
   base: "/atelier",
-  transition: "slide",
+  transition: "push",
   routes: [
     { path: "", label: "Atelier", title: "Atelier", component: AtelierHome, nav: true },
-    { path: "/work", label: "Work", title: "Work · Atelier", component: AtelierWork },
+    { path: "/work", label: "Work", title: "Work · Atelier", component: AtelierWork, transition: "parallax" },
     {
       path: "/work/:slug",
       label: "Case",
       component: AtelierCase,
+      transition: "split",
       staticParams: () => PROJECTS.map(({ slug }) => ({ slug })),
       title: ({ slug }) => `${getProject(slug)?.title} · Atelier`,
     },
@@ -67,7 +68,7 @@ const reserve = defineGroup<TransitionName>({
   id: "reserve",
   label: "Reserve",
   base: "/reserve",
-  transition: "slide",
+  transition: "radialCover",
   routes: [
     { path: "", label: "Reserve", title: "Reserve", component: ReserveLanding, nav: true },
     { path: "/collection", label: "Collection", title: "Collection · Reserve", component: ReserveCollection },
@@ -87,7 +88,7 @@ const glasshouse = defineGroup<TransitionName>({
   id: "glasshouse",
   label: "Glasshouse",
   base: "/glasshouse",
-  transition: "slide",
+  transition: "slider",
   routes: [
     { path: "", label: "Glasshouse", title: "Glasshouse", component: GlasshouseHome, nav: true },
     { path: "/collection", label: "Collection", title: "Collection · Glasshouse", component: GlasshouseCollection },

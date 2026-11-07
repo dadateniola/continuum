@@ -1,0 +1,286 @@
+"use client";
+
+import {
+  useRef,
+  useState,
+  useEffect,
+  useCallback,
+  useSyncExternalStore,
+} from "react";
+import { usePathname, useRouter } from "next/navigation";
+
+// Types
+import type { SiteConfig } from "@/transition";
+import type { TransitionName } from "@/site/transitions";
+
+// Imports
+import { cn } from "@/utils/cn";
+import { GROUPS } from "@/site/routes";
+import { debugStore } from "@/site/debug";
+import { useTransitionEngine } from "@/transition";
+import { TRANSITION_NAMES } from "@/site/transitions";
+import {
+  listPaths,
+  matchRoute,
+  routeTitle,
+  resolveTransition,
+} from "@/transition/routing";
+
+// Constants
+// Shown in development, or in a production build with NEXT_PUBLIC_DEBUG_PANEL=true.
+const ENABLED =
+  process.env.NODE_ENV !== "production" ||
+  process.env.NEXT_PUBLIC_DEBUG_PANEL === "true";
+
+const SPAM_COUNT = 8;
+const SPAM_INTERVALS = [80, 150, 300, 600];
+
+const groupLabel = (id?: string) =>
+  GROUPS.find((group) => group.id === id)?.label;
+
+// Helpers
+/** What happens if the user follows `href` from `pathname`. */
+const describeLink = (href: string, pathname: string, site: SiteConfig) => {
+  const url = new URL(href, window.location.href);
+
+  if (url.origin !== window.location.origin) {
+    return { kind: "external" as const, to: url.href };
+  }
+
+  const to = url.pathname;
+  if (to === pathname) return { kind: "same" as const, to };
+
+  const toMatch = matchRoute(site.routes, to);
+  const fromRoute = matchRoute(site.routes, pathname)?.route ?? null;
+  const toRoute = toMatch?.route ?? null;
+
+  const { name } = resolveTransition(site, pathname, to);
+  const forced = debugStore.getForcedTransition();
+  const rule = site.resolveTransition?.({
+    from: pathname,
+    to,
+    fromRoute,
+    toRoute,
+  });
+
+  const source = forced
+    ? "forced (debug)"
+    : rule
+      ? "pair rule"
+      : toRoute?.transition
+        ? `route${toRoute.group ? ` / ${groupLabel(toRoute.group)}` : ""}`
+        : "default";
+
+  // The page's title ("Aro Bakehouse · Atelier"); the site is added only when
+  // the title doesn't already name it.
+  const title = toMatch ? routeTitle(toMatch) : "404";
+  const group = groupLabel(toRoute?.group);
+
+  return {
+    kind: "page" as const,
+    to,
+    label: title,
+    group: group && !title.includes(group) ? group : undefined,
+    transition: name,
+    source,
+  };
+};
+
+// Component
+export const DebugPanel = () => (ENABLED ? <Panel /> : null);
+
+const Panel = () => {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { state, site } = useTransitionEngine();
+
+  const forced = useSyncExternalStore(
+    debugStore.subscribe,
+    debugStore.getForcedTransition,
+    () => null,
+  );
+
+  // States
+  const [isOpen, setIsOpen] = useState(true);
+  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
+  const [spamInterval, setSpamInterval] = useState(150);
+  const [spamLeft, setSpamLeft] = useState(0);
+
+  // Refs
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Track the link under the pointer (or keyboard focus), outside the panel
+  useEffect(() => {
+    const onLink = (event: Event) => {
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      if (!link || panelRef.current?.contains(link)) return;
+      setHoveredHref((link as HTMLAnchorElement).href);
+    };
+
+    document.addEventListener("pointerover", onLink);
+    document.addEventListener("focusin", onLink);
+
+    return () => {
+      document.removeEventListener("pointerover", onLink);
+      document.removeEventListener("focusin", onLink);
+    };
+  }, []);
+
+  // Spam: jump to a random other page every `spamInterval` ms
+  const spam = useCallback(async () => {
+    const paths = listPaths(site.routes);
+    let current = pathname;
+
+    for (let left = SPAM_COUNT; left > 0; left--) {
+      setSpamLeft(left);
+      const options = paths.filter((path) => path !== current);
+      current = options[Math.floor(Math.random() * options.length)];
+      router.push(current);
+      await new Promise((resolve) => setTimeout(resolve, spamInterval));
+    }
+
+    setSpamLeft(0);
+  }, [site.routes, pathname, router, spamInterval]);
+
+  const preview = hoveredHref
+    ? describeLink(hoveredHref, pathname, site)
+    : null;
+  const current = matchRoute(site.routes, pathname)?.route;
+
+  const stageTransition = (entry: (typeof state.entries)[number]) => {
+    if (entry.status === "entering") {
+      return resolveTransition(site, entry.from, entry.path).name;
+    }
+    if (entry.status === "exiting" && entry.to) {
+      return resolveTransition(site, entry.path, entry.to).name;
+    }
+    return "—";
+  };
+
+  return (
+    <div
+      ref={panelRef}
+      className="fixed z-50 bottom-4 left-4 w-80 rounded-md bg-black/85 text-white font-mono text-[11px] leading-normal shadow-lg backdrop-blur"
+    >
+      <button
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        className="w-full px-3 py-2 flex justify-between uppercase tracking-wider"
+      >
+        <span>Transition debug</span>
+        <span>{isOpen ? "−" : "+"}</span>
+      </button>
+
+      {isOpen && (
+        <div className="px-3 pb-3 flex flex-col gap-3">
+          {/* Now */}
+          <section>
+            <p className="text-white/50">Now</p>
+            <p>
+              {pathname} · {current?.label ?? "404"}
+              {current?.group && ` · ${groupLabel(current.group)}`}
+            </p>
+          </section>
+
+          {/* Hovered link */}
+          <section>
+            <p className="text-white/50">Hovered link</p>
+            {!preview && <p className="text-white/40">Hover or focus a link</p>}
+            {preview?.kind === "external" && <p>External: {preview.to}</p>}
+            {preview?.kind === "same" && (
+              <p>{preview.to} · current page, no transition</p>
+            )}
+            {preview?.kind === "page" && (
+              <>
+                <p>
+                  → {preview.to} · {preview.label}
+                  {preview.group && ` · ${preview.group}`}
+                </p>
+                <p>
+                  Transition:{" "}
+                  <span className="text-amber-300">{preview.transition}</span>{" "}
+                  <span className="text-white/50">({preview.source})</span>
+                </p>
+              </>
+            )}
+          </section>
+
+          {/* Stack */}
+          <section>
+            <p className="text-white/50">
+              Stack ({state.entries.length}, bottom → top)
+            </p>
+            <ul>
+              {state.entries.map((entry) => (
+                <li key={entry.id} className="flex justify-between gap-2">
+                  <span className="truncate">
+                    #{entry.id} {entry.path}
+                  </span>
+                  <span
+                    className={cn({
+                      "text-emerald-300": entry.status === "active",
+                      "text-sky-300": entry.status === "entering",
+                      "text-rose-300": entry.status === "exiting",
+                    })}
+                  >
+                    {entry.status} · {stageTransition(entry)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Tools */}
+          <section className="flex flex-col gap-2">
+            <label className="flex justify-between items-center gap-2">
+              <span className="text-white/50">Force transition</span>
+              <select
+                value={forced ?? ""}
+                onChange={(event) =>
+                  debugStore.setForcedTransition(
+                    (event.target.value || null) as TransitionName | null,
+                  )
+                }
+                className="bg-white/10 rounded px-1 py-0.5"
+              >
+                <option value="">Auto (site rules)</option>
+                {TRANSITION_NAMES.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="flex justify-between items-center gap-2">
+              <select
+                value={spamInterval}
+                onChange={(event) =>
+                  setSpamInterval(Number(event.target.value))
+                }
+                className="bg-white/10 rounded px-1 py-0.5"
+              >
+                {SPAM_INTERVALS.map((ms) => (
+                  <option key={ms} value={ms}>
+                    every {ms}ms
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={spam}
+                disabled={spamLeft > 0}
+                className="rounded bg-white/10 px-2 py-0.5 hover:bg-white/20 disabled:opacity-50"
+              >
+                {spamLeft > 0
+                  ? `Spamming… ${spamLeft}`
+                  : `Spam ${SPAM_COUNT} pages`}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+};
