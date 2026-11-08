@@ -12,7 +12,7 @@ import {
 } from "react";
 
 // Types
-import type { SiteConfig, TransitionContext } from "./types";
+import type { SiteConfig, TransitionOrder, TransitionContext } from "./types";
 
 // Imports
 import { createTransitionContext, resolveTransition } from "./routing";
@@ -25,6 +25,8 @@ export type Navigation = {
   ctx: TransitionContext;
   /** Transition name, resolved once: every page this navigation moves uses it. */
   transition: string;
+  /** Where the new page goes: on top, or directly beneath the current page. */
+  order: TransitionOrder;
 };
 
 export type StageEntry = {
@@ -39,6 +41,7 @@ export type StageEntry = {
 };
 
 type EngineState = {
+  /** Bottom → top: array order is stacking order (and DOM order). */
   entries: StageEntry[];
   seq: number;
 };
@@ -46,13 +49,25 @@ type EngineState = {
 type EngineAction =
   | { type: "NAVIGATE"; navigation: Navigation; maxStages: number }
   | { type: "ENTERED"; id: number }
-  | { type: "EXITED"; id: number };
+  | { type: "EXITED"; id: number }
+  | { type: "EXIT_COMPLETE"; id: number };
 
 type EngineContextValue = {
   state: EngineState;
   dispatch: React.Dispatch<EngineAction>;
   site: SiteConfig;
 };
+
+// Helpers
+/**
+ * The page the latest navigation brought in. Ids only grow, so it's the
+ * highest id, wherever it sits in the stack ("under" puts it below others).
+ */
+export const newestEntry = (entries: StageEntry[]) =>
+  entries.reduce<StageEntry | undefined>(
+    (newest, entry) => (!newest || entry.id > newest.id ? entry : newest),
+    undefined,
+  );
 
 // Reducer
 const createInitialState = (path: string): EngineState => ({
@@ -71,45 +86,78 @@ const engineReducer = (
     case "NAVIGATE": {
       const { navigation } = action;
       const path = navigation.ctx.to.path;
-      const top = state.entries.at(-1);
-      if (top?.path === path) return state;
+      const current = newestEntry(state.entries);
+      if (current?.path === path) return state;
 
       const id = state.seq + 1;
-
-      // Everything that isn't already leaving starts leaving, through this
-      // navigation.
-      let entries = state.entries.map((entry) =>
-        entry.status === "exiting"
-          ? entry
-          : { ...entry, status: "exiting" as const, exitingBy: navigation },
-      );
-
-      entries.push({
+      const entry: StageEntry = {
         id,
         path,
         status: "entering",
         enteredBy: navigation,
         exitingBy: null,
-      });
+      };
 
-      if (entries.length > action.maxStages) {
-        entries = entries.slice(-action.maxStages);
+      // Everything that isn't already leaving starts leaving, through this
+      // navigation.
+      let entries = state.entries.map((existing) =>
+        existing.status === "exiting"
+          ? existing
+          : { ...existing, status: "exiting" as const, exitingBy: navigation },
+      );
+
+      // "over": on top of everything. "under": directly beneath the current
+      // page (not beneath everything), so anything older stays hidden.
+      const at =
+        navigation.order === "under" && current
+          ? entries.findIndex((existing) => existing.id === current.id)
+          : entries.length;
+      entries.splice(at, 0, entry);
+
+      // Too many mounted: drop the oldest, never the new page.
+      while (entries.length > action.maxStages) {
+        const oldest = entries.reduce((a, b) => (b.id < a.id ? b : a));
+        entries = entries.filter((existing) => existing !== oldest);
       }
 
       return { entries, seq: id };
     }
 
     case "ENTERED": {
-      const top = state.entries.at(-1);
+      const at = state.entries.findIndex((entry) => entry.id === action.id);
+      const entry = state.entries[at];
 
-      // Interrupted entries are no longer on top: ignore their late signal.
-      if (top?.id !== action.id || top.status !== "entering") return state;
+      // Interrupted entries are no longer the newest: ignore their late signal.
+      if (!entry || entry.id !== state.seq || entry.status !== "entering") {
+        return state;
+      }
 
-      // The top page now fully covers the screen: drop everything below it.
-      return { ...state, entries: [{ ...top, status: "active" }] };
+      // The new page now covers everything below it: drop those. Pages above
+      // it (leaving through an "under" transition) stay until their exit ends.
+      return {
+        ...state,
+        entries: [
+          { ...entry, status: "active" },
+          ...state.entries.slice(at + 1),
+        ],
+      };
     }
 
     case "EXITED": {
+      return {
+        ...state,
+        entries: state.entries.filter((entry) => entry.id !== action.id),
+      };
+    }
+
+    case "EXIT_COMPLETE": {
+      // A finished exit only matters above the newest page: that page is no
+      // longer covering it. Below, the page above removes it once it's in.
+      const newest = newestEntry(state.entries);
+      const at = state.entries.findIndex((entry) => entry.id === action.id);
+      const newestAt = state.entries.findIndex((e) => e.id === newest?.id);
+      if (at === -1 || at < newestAt) return state;
+
       return {
         ...state,
         entries: state.entries.filter((entry) => entry.id !== action.id),
@@ -186,7 +234,12 @@ export const TransitionProvider = ({
     topPathRef.current = pathname;
 
     const ctx = createTransitionContext(site, from, pathname, traverse);
-    const navigation = { ctx, transition: resolveTransition(site, ctx).name };
+    const { name, transition } = resolveTransition(site, ctx);
+    const navigation: Navigation = {
+      ctx,
+      transition: name,
+      order: transition.order ?? "over",
+    };
 
     dispatch({ type: "NAVIGATE", navigation, maxStages });
   }, [pathname, maxStages, site]);

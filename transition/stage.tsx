@@ -26,6 +26,10 @@ type StageApi = {
   id: number;
   path: string;
   status: StageStatus;
+  /**
+   * The newest page. Usually on top, but "under" puts it beneath a page
+   * that's still leaving.
+   */
   isTop: boolean;
   stageRef: React.RefObject<HTMLDivElement | null>;
   scrollerRef: React.RefObject<HTMLDivElement | null>;
@@ -141,6 +145,10 @@ export const Stage = ({
       anim = transition.exit(els, ctx, () =>
         dispatch({ type: "EXITED", id }),
       );
+
+      // A page leaving above the new one ("under") is removed once its exit
+      // ends, so calling done() is optional there.
+      anim.then(() => dispatch({ type: "EXIT_COMPLETE", id }));
     }
 
     // Kill (not revert) on status change or unmount: the next animation

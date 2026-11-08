@@ -141,8 +141,8 @@ export const transitions = defineTransitions(stage, {
   },
 
   // The new page grows from a circle where the user clicked (screen centre
-  // for Back/Forward). New page on top; the "radial reveal" version, a hole
-  // in the old page, needs the engine's stacking order (planned).
+  // for Back/Forward). New page on top; `radialReveal` is the version with
+  // the old page on top.
   radialCover: {
     enter: ({ stage }, ctx) => {
       const { x, y } = clickPoint(ctx);
@@ -168,6 +168,98 @@ export const transitions = defineTransitions(stage, {
         })
         .to(stage, settle({ scale: 0.95 }), 0)
         .to(layers.overlay, { opacity: 0.5 }, 0),
+  },
+
+  // Family 3 — reveal: the old page stays on top and uncovers the new one ---
+  // `order: "under"` puts the new page directly beneath the old one. The old
+  // page is removed when its exit finishes, so these exits don't call done().
+
+  // The old page swipes off to the right like a card, tilting from its
+  // bottom-right corner and speeding up. The new page waits underneath,
+  // scaling up as its overlay lifts.
+  cardSwipe: {
+    order: "under",
+    enter: ({ stage, layers }) =>
+      gsap
+        .timeline({ defaults: { duration: seconds(1), ease: "power3.out" } })
+        .fromTo(stage, { scale: 0.92 }, { scale: 1 }, seconds(0.2))
+        .fromTo(layers.overlay, { opacity: 0.6 }, { opacity: 0 }, seconds(0.2)),
+    exit: ({ stage }) =>
+      gsap
+        .timeline()
+        .set(stage, { transformOrigin: "100% 100%" })
+        .to(
+          stage,
+          settle({
+            xPercent: 120,
+            rotate: 8,
+            duration: seconds(0.9),
+            ease: "power2.in",
+          }),
+        ),
+  },
+
+  // A hole opens in the old page where the user clicked (screen centre for
+  // Back/Forward) and grows until the old page is gone. The reveal version
+  // of radialCover: same circle, old page on top.
+  radialReveal: {
+    order: "under",
+    enter: ({ stage }) =>
+      gsap.fromTo(
+        stage,
+        { scale: 1.1 },
+        { scale: 1, duration: seconds(1.1), ease: "power3.inOut" },
+      ),
+    exit: ({ stage }, ctx) => {
+      const { x, y } = clickPoint(ctx);
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+      // The hole is a mask: transparent inside the circle, solid outside.
+      const hole = `radial-gradient(circle at ${x}px ${y}px, transparent var(--hole), #000 calc(var(--hole) + 1px))`;
+
+      return gsap
+        .timeline({
+          defaults: { duration: seconds(1.1), ease: "power3.inOut" },
+        })
+        .set(stage, { "--hole": "0px", maskImage: hole, WebkitMaskImage: hole })
+        .to(stage, settle(), 0)
+        .to(stage, { "--hole": `${radius}px` }, 0);
+    },
+  },
+
+  // Exo Ape's menu: the old page's view tilts back and lifts while its clip
+  // closes upwards, uncovering the new page, which rises out of a tilt.
+  tilt: {
+    order: "under",
+    enter: ({ stage }) =>
+      gsap.fromTo(
+        stage,
+        { yPercent: 15, rotate: 7, scale: 1.3, transformOrigin: "0% 100%" },
+        {
+          yPercent: 0,
+          rotate: 0,
+          scale: 1,
+          duration: seconds(1.2),
+          ease: "expo.inOut",
+        },
+      ),
+    exit: ({ stage, scroller }) =>
+      gsap
+        .timeline({ defaults: { duration: seconds(1.2), ease: "expo.inOut" } })
+        // Start from the clip a split / tilt left behind, else full screen.
+        .set(stage, {
+          clipPath: stage.style.clipPath.startsWith("inset")
+            ? stage.style.clipPath
+            : "inset(0% 0% 0% 0%)",
+        })
+        .to(stage, settle({ clipPath: "inset(0% 0% 100% 0%)" }), 0)
+        .to(
+          scroller,
+          { rotate: -7, yPercent: -20, transformOrigin: "100% 0%" },
+          0,
+        ),
   },
 
   // Family 4 — in sync: both pages move as one ------------------------------

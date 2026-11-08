@@ -8,7 +8,7 @@ import type { SiteConfig } from "./types";
 // Imports
 import { Stage } from "./stage";
 import { matchRoute } from "./routing";
-import { useTransitionEngine } from "./engine";
+import { newestEntry, useTransitionEngine } from "./engine";
 
 // Memoised (props: path + a stable site object) so engine updates never
 // re-render mounted pages.
@@ -28,11 +28,12 @@ const RouteContent = memo(function RouteContent({
 
 export const Stages = () => {
   const { state, site } = useTransitionEngine();
-  const topId = state.entries.at(-1)?.id;
+  const newestId = newestEntry(state.entries)?.id;
 
-  // Oldest first: DOM order is stacking order, so the newest stage is on top.
+  // Bottom → top: DOM order is stacking order. The newest page is on top,
+  // unless its transition put it underneath ("under").
   return state.entries.map((entry) => (
-    <Stage key={entry.id} entry={entry} isTop={entry.id === topId}>
+    <Stage key={entry.id} entry={entry} isTop={entry.id === newestId}>
       <RouteContent path={entry.path} site={site} />
     </Stage>
   ));

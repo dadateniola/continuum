@@ -86,11 +86,11 @@ const describeLink = (href: string, pathname: string, site: SiteConfig) => {
 const formatDirection = (direction: 1 | -1) =>
   direction === 1 ? "→ forward" : "← back";
 
-/** "slider → (history)" */
+/** "cardSwipe → · under (history)" */
 const formatNavigation = (navigation: Navigation | null) => {
   if (!navigation) return "—";
-  const { transition, ctx } = navigation;
-  return `${transition} ${ctx.direction === 1 ? "→" : "←"}${ctx.traverse ? " (history)" : ""}`;
+  const { transition, ctx, order } = navigation;
+  return `${transition} ${ctx.direction === 1 ? "→" : "←"}${order === "under" ? " · under" : ""}${ctx.traverse ? " (history)" : ""}`;
 };
 
 // Component

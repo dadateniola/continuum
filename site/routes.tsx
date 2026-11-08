@@ -71,11 +71,12 @@ const reserve = defineGroup<TransitionName>({
   transition: "radialCover",
   routes: [
     { path: "", label: "Reserve", title: "Reserve", component: ReserveLanding, nav: true },
-    { path: "/collection", label: "Collection", title: "Collection · Reserve", component: ReserveCollection },
+    { path: "/collection", label: "Collection", title: "Collection · Reserve", component: ReserveCollection, transition: "radialReveal" },
     {
       path: "/journal/:slug",
       label: "Journal",
       component: ReserveJournal,
+      transition: "cardSwipe",
       staticParams: () => JOURNAL.map(({ slug }) => ({ slug })),
       title: ({ slug }) => `${getJournalEntry(slug)?.title} · Reserve`,
     },

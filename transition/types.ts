@@ -64,6 +64,8 @@ export type TransitionContext<T extends string = string> = {
   traverse: boolean;
 };
 
+export type TransitionOrder = "over" | "under";
+
 /**
  * One transition = how the incoming page enters + how the outgoing page exits.
  *
@@ -74,10 +76,17 @@ export type TransitionContext<T extends string = string> = {
  *   stages are mounted at once.
  * - Everything `enter` animates is reverted when the page becomes active, so
  *   it ends on its CSS state with no leftover inline styles.
- * - Stages are removed once the stage above them has entered. Call `done()`
- *   from `exit` only when the exit itself hides the stage (reveal animations).
+ * - A page below the new one is removed once the new page has entered. A
+ *   page above it (`order: "under"`) is removed when its exit finishes, or
+ *   earlier if `exit` calls `done()`.
  */
 export type PageTransition<N extends string = string> = {
+  /**
+   * Where the new page goes. "over" (default): on top; its enter covers the
+   * old page. "under": directly beneath the current page; the old page's exit
+   * uncovers it (card swipe, reveal).
+   */
+  order?: TransitionOrder;
   enter(els: StageElements<N>, ctx: TransitionContext): gsap.core.Animation;
   exit(
     els: StageElements<N>,

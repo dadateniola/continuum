@@ -26,6 +26,7 @@ export type {
   StageElements,
   PageTransition,
   RouteDefinition,
+  TransitionOrder,
   TransitionContext,
   RouteComponentProps,
   GroupDefinition,
