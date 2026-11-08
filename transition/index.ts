@@ -1,4 +1,9 @@
 // Public API of the transition engine. Site files and pages import from here.
+//
+// Server code imports from "./routing" instead (matchRoute, listPaths,
+// routeTitle, resolveTransition): it's the server-safe entry point. This file
+// also re-exports client components, so importing it on the server would pull
+// them in.
 
 export { Stages } from "./stages";
 export { useStage, useStageGSAP } from "./stage";

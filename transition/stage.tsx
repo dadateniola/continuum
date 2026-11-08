@@ -31,7 +31,10 @@ type StageApi = {
   stageRef: React.RefObject<HTMLDivElement | null>;
   scrollerRef: React.RefObject<HTMLDivElement | null>;
   contentRef: React.RefObject<HTMLDivElement | null>;
-  /** Selector scoped to this page's content. */
+  /**
+   * Selector scoped to this page's content only. (Transitions' `q` searches
+   * the whole stage, layers included.)
+   */
   q: Query;
 };
 

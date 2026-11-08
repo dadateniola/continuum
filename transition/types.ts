@@ -29,7 +29,10 @@ export type StageElements<N extends string = string> = {
   scroller: HTMLDivElement;
   content: HTMLDivElement;
   layers: Record<N, HTMLElement>;
-  /** Selector scoped to this stage: `q(".title")` never hits other stages. */
+  /**
+   * Selector scoped to this stage, layers included: `q(".title")` never hits
+   * other stages. (Pages' `useStage().q` searches only the page content.)
+   */
   q: (selector: string) => HTMLElement[];
 };
 

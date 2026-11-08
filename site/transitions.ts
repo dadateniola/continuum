@@ -10,7 +10,10 @@
 //
 // Interruptions: a page cut off mid-enter leaves through whichever transition
 // the NEW navigation uses, which may not know what its enter animated. So:
-// - exits settle position (yPercent: 0, scale: 1…) before leaving;
+// - every exit includes `settle()`, which puts a half-entered page back in
+//   place as it leaves (a no-op for a page that had fully entered). Clips
+//   aren't reset: GSAP can't blend circle() into inset(); that's for the
+//   planned interrupt hook;
 // - movement of what's on screen uses the scroller (always screen-sized), not
 //   the content (which can be much taller).
 
@@ -49,17 +52,62 @@ if (typeof window !== "undefined") {
   window.addEventListener(
     "pointerdown",
     (event) => {
-      lastPointer = { x: event.clientX, y: event.clientY, time: performance.now() };
+      lastPointer = {
+        x: event.clientX,
+        y: event.clientY,
+        time: performance.now(),
+      };
     },
     { capture: true, passive: true },
   );
 }
 
-/** Where the navigation started: the recent click, else the screen centre (Back/Forward, keyboard). */
+// Back/Forward isn't a click: forget the last one so the circle starts from
+// the centre. (A mouse's back button fires pointerdown first.) Next renders
+// the new page from the Navigation API's "navigate" event, which fires before
+// "popstate", so listen there when the browser has it. Capture phase, so this
+// runs before Next's own listener.
+if (typeof window !== "undefined") {
+  const forget = () => {
+    lastPointer = null;
+  };
+  const nav = (window as { navigation?: EventTarget }).navigation;
+
+  if (nav) {
+    nav.addEventListener(
+      "navigate",
+      (event) => {
+        const { navigationType } = event as Event & { navigationType?: string };
+        if (navigationType === "traverse") forget();
+      },
+      { capture: true },
+    );
+  } else {
+    window.addEventListener("popstate", forget, { capture: true });
+  }
+}
+
+/**
+ * Where the navigation started: the recent click, else the screen centre
+ * (Back/Forward, keyboard).
+ */
 const clickPoint = () =>
   lastPointer && performance.now() - lastPointer.time < 2000
     ? lastPointer
     : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+/**
+ * Resting transform values. Spread into every exit's stage tween (override
+ * what the exit animates): a page cut off mid-enter is put back in place as it
+ * leaves; a page that had fully entered is already there, so nothing moves.
+ */
+const settle = (overrides: gsap.TweenVars = {}): gsap.TweenVars => ({
+  xPercent: 0,
+  yPercent: 0,
+  scale: 1,
+  rotate: 0,
+  ...overrides,
+});
 
 export const transitions = defineTransitions(stage, {
   // New page slides up from the bottom; old page scales back and darkens
@@ -74,7 +122,7 @@ export const transitions = defineTransitions(stage, {
     exit: ({ stage, layers }) =>
       gsap
         .timeline({ defaults: { duration: seconds(1), ease: "expo.inOut" } })
-        .to(stage, { scale: 0.9, yPercent: 0 }, 0)
+        .to(stage, settle({ scale: 0.9 }), 0)
         .to(layers.overlay, { opacity: 0.6 }, 0),
   },
 
@@ -92,7 +140,7 @@ export const transitions = defineTransitions(stage, {
     exit: ({ stage, scroller, layers }) =>
       gsap
         .timeline({ defaults: { duration: seconds(1.1), ease: "expo.inOut" } })
-        .to(stage, { yPercent: 0, scale: 1 }, 0)
+        .to(stage, settle(), 0)
         .to(scroller, { yPercent: -25 }, 0)
         .to(layers.overlay, { opacity: 0.6 }, 0),
   },
@@ -109,7 +157,7 @@ export const transitions = defineTransitions(stage, {
     exit: ({ stage, layers }) =>
       gsap
         .timeline({ defaults: { duration: seconds(1), ease: "expo.inOut" } })
-        .to(stage, { yPercent: -100, scale: 1 }, 0)
+        .to(stage, settle({ yPercent: -100 }), 0)
         .to(layers.overlay, { opacity: 0.4 }, 0),
   },
 
@@ -120,10 +168,16 @@ export const transitions = defineTransitions(stage, {
       gsap.fromTo(
         stage,
         { clipPath: "inset(50% 0% 50% 0%)" },
-        { clipPath: "inset(0% 0% 0% 0%)", duration: seconds(1), ease: "expo.inOut" },
+        {
+          clipPath: "inset(0% 0% 0% 0%)",
+          duration: seconds(1),
+          ease: "expo.inOut",
+        },
       ),
-    // Nothing to animate: an empty timeline keeps the exit contract.
-    exit: () => gsap.timeline(),
+    // Nothing moves for a page that had fully entered; settle() only puts a
+    // half-entered page back in place while it's covered.
+    exit: ({ stage }) =>
+      gsap.to(stage, settle({ duration: seconds(1), ease: "expo.inOut" })),
   },
 
   // The new page grows from a circle where the user clicked (screen centre
@@ -149,8 +203,10 @@ export const transitions = defineTransitions(stage, {
     },
     exit: ({ stage, layers }) =>
       gsap
-        .timeline({ defaults: { duration: seconds(1.1), ease: "power3.inOut" } })
-        .to(stage, { yPercent: 0, scale: 0.95 }, 0)
+        .timeline({
+          defaults: { duration: seconds(1.1), ease: "power3.inOut" },
+        })
+        .to(stage, settle({ scale: 0.95 }), 0)
         .to(layers.overlay, { opacity: 0.5 }, 0),
   },
 
@@ -177,9 +233,17 @@ export const transitions = defineTransitions(stage, {
 
       return gsap
         .timeline({ defaults: { ease: "power3.inOut" } })
-        .to(stage, { yPercent: 0, scale: 0.8, duration: seconds(0.4) }, 0)
-        .to(stage, { xPercent: -110 * d, duration: seconds(0.7) }, seconds(0.35))
-        .to(layers.overlay, { opacity: 0.3, duration: seconds(0.7) }, seconds(0.35));
+        .to(stage, settle({ scale: 0.8, duration: seconds(0.4) }), 0)
+        .to(
+          stage,
+          { xPercent: -110 * d, duration: seconds(0.7) },
+          seconds(0.35),
+        )
+        .to(
+          layers.overlay,
+          { opacity: 0.3, duration: seconds(0.7) },
+          seconds(0.35),
+        );
     },
   },
 });
