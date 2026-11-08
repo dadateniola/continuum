@@ -17,7 +17,6 @@ import type { StageEntry, StageStatus } from "./engine";
 // Imports
 import { cn } from "@/utils/cn";
 import { useTransitionEngine } from "./engine";
-import { resolveTransition } from "./routing";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 
 // Type Definitions
@@ -79,7 +78,7 @@ export const Stage = ({
   isTop: boolean;
   children: React.ReactNode;
 }) => {
-  const { id, path, from, to, status } = entry;
+  const { id, path, status, enteredBy, exitingBy } = entry;
   const { dispatch, site } = useTransitionEngine();
 
   // Refs
@@ -90,16 +89,9 @@ export const Stage = ({
   /** Contexts holding everything `enter` animated, reverted once active. */
   const enterContextsRef = useRef<gsap.Context[]>([]);
 
-  // The (from → to) pair currently driving this stage, if any
-  const pair = useMemo(() => {
-    if (status === "entering") return { from, to: path };
-    if (status === "exiting" && to) return { from: path, to };
-    return null;
-  }, [status, from, to, path]);
-
-  const transitionName = pair
-    ? resolveTransition(site, pair.from, pair.to).name
-    : undefined;
+  // The navigation currently moving this stage, if any
+  const navigation =
+    status === "entering" ? enteredBy : status === "exiting" ? exitingBy : null;
 
   // Lifecycle: each stage runs its own enter / exit
   useLayoutEffect(() => {
@@ -119,7 +111,7 @@ export const Stage = ({
       return;
     }
 
-    if (!pair) return;
+    if (!navigation) return;
 
     const els = {
       stage,
@@ -129,21 +121,24 @@ export const Stage = ({
       q: gsap.utils.selector(stage) as Query,
     };
 
-    const { transition } = resolveTransition(site, pair.from, pair.to);
+    const { ctx } = navigation;
+    const transition =
+      site.transitions[navigation.transition] ??
+      site.transitions[site.defaultTransition];
     let anim!: gsap.core.Animation;
 
     if (status === "entering") {
-      const ctx = gsap.context(() => {
-        anim = transition.enter(els, pair);
+      const context = gsap.context(() => {
+        anim = transition.enter(els, ctx);
       });
-      enterContextsRef.current.push(ctx);
+      enterContextsRef.current.push(context);
 
       // Fires straight away if already complete (zero duration under reduced
       // motion), never if killed. Unlike eventCallback("onComplete"), it
       // doesn't replace an onComplete the transition set itself.
       anim.then(() => dispatch({ type: "ENTERED", id }));
     } else {
-      anim = transition.exit(els, pair, () =>
+      anim = transition.exit(els, ctx, () =>
         dispatch({ type: "EXITED", id }),
       );
     }
@@ -153,12 +148,12 @@ export const Stage = ({
     return () => {
       anim.kill();
     };
-  }, [status, id, pair, site, dispatch]);
+  }, [status, id, navigation, site, dispatch]);
 
   // Focus: once the new page is visible, move keyboard / screen reader users
   // into it. Not on first load, and not if they already focused something in it.
   useEffect(() => {
-    if (status !== "active" || from === null) return;
+    if (status !== "active" || enteredBy === null) return;
 
     const stage = stageRef.current;
     if (!stage || stage.contains(document.activeElement)) return;
@@ -170,7 +165,7 @@ export const Stage = ({
 
     if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
     target.focus({ preventScroll: true });
-  }, [status, from]);
+  }, [status, enteredBy]);
 
   // Reads the ref only when called (in effects / handlers), never during render.
   const q = useCallback<Query>(
@@ -196,9 +191,8 @@ export const Stage = ({
         ref={stageRef}
         data-stage={status}
         data-path={path}
-        data-transition={transitionName}
+        data-transition={navigation?.transition}
         inert={isExiting}
-        aria-hidden={isExiting || undefined}
         className={cn("absolute inset-0 overflow-hidden", site.stage.className)}
       >
         {/* Scroller: each page scrolls on its own; the document never does */}

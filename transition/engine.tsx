@@ -2,7 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import {
+  useRef,
   useMemo,
+  useEffect,
   useReducer,
   useContext,
   createContext,
@@ -10,20 +12,30 @@ import {
 } from "react";
 
 // Types
-import type { SiteConfig } from "./types";
+import type { SiteConfig, TransitionContext } from "./types";
+
+// Imports
+import { createTransitionContext, resolveTransition } from "./routing";
 
 // Type Definitions
 export type StageStatus = "entering" | "active" | "exiting";
+
+/** One navigation, worked out once when it starts. */
+export type Navigation = {
+  ctx: TransitionContext;
+  /** Transition name, resolved once: every page this navigation moves uses it. */
+  transition: string;
+};
 
 export type StageEntry = {
   /** Unique per visit, not per path: the same path can be mounted twice. */
   id: number;
   path: string;
   status: StageStatus;
-  /** Path that was on top when this entry was created (null on first load). */
-  from: string | null;
-  /** Path that made this entry exit (null until it exits). */
-  to: string | null;
+  /** The navigation that brought this page in (null on first load). */
+  enteredBy: Navigation | null;
+  /** The navigation that made this page leave (null until it leaves). */
+  exitingBy: Navigation | null;
 };
 
 type EngineState = {
@@ -32,7 +44,7 @@ type EngineState = {
 };
 
 type EngineAction =
-  | { type: "NAVIGATE"; path: string; maxStages: number }
+  | { type: "NAVIGATE"; navigation: Navigation; maxStages: number }
   | { type: "ENTERED"; id: number }
   | { type: "EXITED"; id: number };
 
@@ -45,7 +57,9 @@ type EngineContextValue = {
 // Reducer
 const createInitialState = (path: string): EngineState => ({
   // First load shows the page without an enter animation.
-  entries: [{ id: 0, path, status: "active", from: null, to: null }],
+  entries: [
+    { id: 0, path, status: "active", enteredBy: null, exitingBy: null },
+  ],
   seq: 0,
 });
 
@@ -55,24 +69,27 @@ const engineReducer = (
 ): EngineState => {
   switch (action.type) {
     case "NAVIGATE": {
+      const { navigation } = action;
+      const path = navigation.ctx.to.path;
       const top = state.entries.at(-1);
-      if (top?.path === action.path) return state;
+      if (top?.path === path) return state;
 
       const id = state.seq + 1;
 
-      // Everything that isn't already leaving starts leaving, towards this path.
+      // Everything that isn't already leaving starts leaving, through this
+      // navigation.
       let entries = state.entries.map((entry) =>
         entry.status === "exiting"
           ? entry
-          : { ...entry, status: "exiting" as const, to: action.path },
+          : { ...entry, status: "exiting" as const, exitingBy: navigation },
       );
 
       entries.push({
         id,
-        path: action.path,
+        path,
         status: "entering",
-        from: top?.path ?? null,
-        to: null,
+        enteredBy: navigation,
+        exitingBy: null,
       });
 
       if (entries.length > action.maxStages) {
@@ -124,11 +141,55 @@ export const TransitionProvider = ({
 
   const maxStages = site.maxStages ?? 4;
 
+  /** When the last Back/Forward happened (-Infinity: none pending). */
+  const traverseAtRef = useRef(-Infinity);
+  /** Path on top of the stack, for the next navigation's `from`. */
+  const topPathRef = useRef(pathname);
+
+  // Back/Forward detection. Next renders the new page from the Navigation
+  // API's "navigate" event, before "popstate", so listen there when the
+  // browser has it (capture: before Next's own listener). A link click is a
+  // "push" and clears it; Next's own "replace" calls are ignored.
+  useEffect(() => {
+    const nav = (window as { navigation?: EventTarget }).navigation;
+
+    if (!nav) {
+      const onPopState = () => (traverseAtRef.current = performance.now());
+      window.addEventListener("popstate", onPopState, { capture: true });
+      return () =>
+        window.removeEventListener("popstate", onPopState, { capture: true });
+    }
+
+    const onNavigate = (event: Event) => {
+      const { navigationType } = event as Event & { navigationType?: string };
+      if (navigationType === "traverse") {
+        traverseAtRef.current = performance.now();
+      } else if (navigationType === "push") {
+        traverseAtRef.current = -Infinity;
+      }
+    };
+
+    nav.addEventListener("navigate", onNavigate, { capture: true });
+    return () =>
+      nav.removeEventListener("navigate", onNavigate, { capture: true });
+  }, []);
+
   // Layout effect: the new stage mounts (and its enter animation sets its
   // starting state) before the browser paints the new route.
   useLayoutEffect(() => {
-    dispatch({ type: "NAVIGATE", path: pathname, maxStages });
-  }, [pathname, maxStages]);
+    const from = topPathRef.current;
+    if (from === pathname) return;
+
+    // Only a recent Back/Forward counts (a hash-only one changes no page).
+    const traverse = performance.now() - traverseAtRef.current < 1000;
+    traverseAtRef.current = -Infinity;
+    topPathRef.current = pathname;
+
+    const ctx = createTransitionContext(site, from, pathname, traverse);
+    const navigation = { ctx, transition: resolveTransition(site, ctx).name };
+
+    dispatch({ type: "NAVIGATE", navigation, maxStages });
+  }, [pathname, maxStages, site]);
 
   const value = useMemo(() => ({ state, dispatch, site }), [state, site]);
 

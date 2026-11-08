@@ -14,12 +14,13 @@ export const site = defineSite({
   notFound: NotFound,
   defaultTransition: "slide",
 
-  // Picks a transition for a (from → to) pair before the destination route's
-  // `transition`. Gets the matched routes too (with their `group`). Return
-  // undefined to fall through to the route, then `defaultTransition`.
+  // Picks a transition for a navigation before the destination route's
+  // `transition`. Gets the same context as transitions: `from` / `to` (path,
+  // matched route with its `group`, params), `direction` and `traverse`.
+  // Return undefined to fall through to the route, then `defaultTransition`.
   //
   // The debug panel's override comes first. Add pair rules after it, e.g.:
-  //   if (fromRoute?.group !== toRoute?.group) return "curtain";
+  //   if (ctx.from.route?.group !== ctx.to.route?.group) return "curtain";
   resolveTransition: () => debugStore.getForcedTransition() ?? undefined,
 
   // Most stages mounted at once during rapid navigation (oldest dropped).

@@ -10,7 +10,7 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 
 // Types
-import type { SiteConfig } from "@/transition";
+import type { Navigation, SiteConfig, StageEntry } from "@/transition";
 import type { TransitionName } from "@/site/transitions";
 
 // Imports
@@ -24,6 +24,7 @@ import {
   matchRoute,
   routeTitle,
   resolveTransition,
+  createTransitionContext,
 } from "@/transition/routing";
 
 // Constants
@@ -51,17 +52,12 @@ const describeLink = (href: string, pathname: string, site: SiteConfig) => {
   if (to === pathname) return { kind: "same" as const, to };
 
   const toMatch = matchRoute(site.routes, to);
-  const fromRoute = matchRoute(site.routes, pathname)?.route ?? null;
   const toRoute = toMatch?.route ?? null;
 
-  const { name } = resolveTransition(site, pathname, to);
+  const ctx = createTransitionContext(site, pathname, to);
+  const { name } = resolveTransition(site, ctx);
   const forced = debugStore.getForcedTransition();
-  const rule = site.resolveTransition?.({
-    from: pathname,
-    to,
-    fromRoute,
-    toRoute,
-  });
+  const rule = site.resolveTransition?.(ctx);
 
   const source = forced
     ? "forced (debug)"
@@ -83,7 +79,18 @@ const describeLink = (href: string, pathname: string, site: SiteConfig) => {
     group: group && !title.includes(group) ? group : undefined,
     transition: name,
     source,
+    direction: ctx.direction,
   };
+};
+
+const formatDirection = (direction: 1 | -1) =>
+  direction === 1 ? "→ forward" : "← back";
+
+/** "slider → (history)" */
+const formatNavigation = (navigation: Navigation | null) => {
+  if (!navigation) return "—";
+  const { transition, ctx } = navigation;
+  return `${transition} ${ctx.direction === 1 ? "→" : "←"}${ctx.traverse ? " (history)" : ""}`;
 };
 
 // Component
@@ -147,15 +154,13 @@ const Panel = () => {
     : null;
   const current = matchRoute(site.routes, pathname)?.route;
 
-  const stageTransition = (entry: (typeof state.entries)[number]) => {
-    if (entry.status === "entering") {
-      return resolveTransition(site, entry.from, entry.path).name;
-    }
-    if (entry.status === "exiting" && entry.to) {
-      return resolveTransition(site, entry.path, entry.to).name;
-    }
-    return "—";
-  };
+  // The navigation moving each stage, as the engine stored it when it began.
+  const stageNavigation = (entry: StageEntry): Navigation | null =>
+    entry.status === "entering"
+      ? entry.enteredBy
+      : entry.status === "exiting"
+        ? entry.exitingBy
+        : null;
 
   return (
     <div
@@ -201,6 +206,7 @@ const Panel = () => {
                   <span className="text-amber-300">{preview.transition}</span>{" "}
                   <span className="text-white/50">({preview.source})</span>
                 </p>
+                <p>Direction: {formatDirection(preview.direction)}</p>
               </>
             )}
           </section>
@@ -223,7 +229,7 @@ const Panel = () => {
                       "text-rose-300": entry.status === "exiting",
                     })}
                   >
-                    {entry.status} · {stageTransition(entry)}
+                    {entry.status} · {formatNavigation(stageNavigation(entry))}
                   </span>
                 </li>
               ))}

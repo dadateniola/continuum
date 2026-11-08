@@ -2,10 +2,12 @@
 // for 404s, static params and metadata, and by the client to render stages.
 
 import type {
+  PageInfo,
   RouteMatch,
   RouteParams,
   SiteConfig,
   RouteDefinition,
+  TransitionContext,
 } from "./types";
 
 const segments = (path: string) =>
@@ -66,18 +68,38 @@ export const routeTitle = ({ route, params }: RouteMatch) =>
     ? route.title(params)
     : (route.title ?? route.label);
 
-/** Which transition drives a (from → to) navigation. */
-export const resolveTransition = (
-  site: SiteConfig,
-  from: string | null,
-  to: string,
-) => {
-  const fromRoute = from ? (matchRoute(site.routes, from)?.route ?? null) : null;
-  const toRoute = matchRoute(site.routes, to)?.route ?? null;
+const pageInfo = (site: SiteConfig, path: string): PageInfo => {
+  const match = matchRoute(site.routes, path);
+  return { path, route: match?.route ?? null, params: match?.params ?? {} };
+};
 
+/** Position in the site's route list; 404s count as last. */
+const pageIndex = (site: SiteConfig, page: PageInfo) =>
+  page.route ? site.routes.indexOf(page.route) : site.routes.length;
+
+/** Everything a transition needs to know about a (from → to) navigation. */
+export const createTransitionContext = (
+  site: SiteConfig,
+  from: string,
+  to: string,
+  traverse = false,
+): TransitionContext => {
+  const fromPage = pageInfo(site, from);
+  const toPage = pageInfo(site, to);
+
+  return {
+    from: fromPage,
+    to: toPage,
+    direction: pageIndex(site, toPage) >= pageIndex(site, fromPage) ? 1 : -1,
+    traverse,
+  };
+};
+
+/** Which transition drives a navigation. */
+export const resolveTransition = (site: SiteConfig, ctx: TransitionContext) => {
   const name =
-    site.resolveTransition?.({ from, to, fromRoute, toRoute }) ??
-    toRoute?.transition ??
+    site.resolveTransition?.(ctx) ??
+    ctx.to.route?.transition ??
     site.defaultTransition;
 
   const transition =

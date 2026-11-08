@@ -22,28 +22,12 @@ import type { TransitionContext } from "@/transition";
 
 // Imports
 import { stage } from "./stage";
-import { routes } from "./routes";
 import { gsap } from "@/lib/gsap";
 import { defineTransitions } from "@/transition";
-import { matchRoute } from "@/transition/routing";
 
 // Helpers
 const seconds = (s: number) =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : s;
-
-// Return types are spelled out: routes.tsx is typed with TransitionName,
-// which is inferred from this file, so inference would loop.
-
-/** A path's position in routes.tsx (unknown paths count as last). */
-const pageIndex = (path: string | null): number => {
-  if (!path) return -1;
-  const match = matchRoute(routes, path);
-  return match ? routes.indexOf(match.route) : routes.length;
-};
-
-/** +1 moving further down the route list (or between pages of one route), -1 going back up. */
-const direction = ({ from, to }: TransitionContext): 1 | -1 =>
-  pageIndex(to) >= pageIndex(from) ? 1 : -1;
 
 // Last pointer-down, so radial effects can start where the user clicked.
 let lastPointer: { x: number; y: number; time: number } | null = null;
@@ -62,37 +46,13 @@ if (typeof window !== "undefined") {
   );
 }
 
-// Back/Forward isn't a click: forget the last one so the circle starts from
-// the centre. (A mouse's back button fires pointerdown first.) Next renders
-// the new page from the Navigation API's "navigate" event, which fires before
-// "popstate", so listen there when the browser has it. Capture phase, so this
-// runs before Next's own listener.
-if (typeof window !== "undefined") {
-  const forget = () => {
-    lastPointer = null;
-  };
-  const nav = (window as { navigation?: EventTarget }).navigation;
-
-  if (nav) {
-    nav.addEventListener(
-      "navigate",
-      (event) => {
-        const { navigationType } = event as Event & { navigationType?: string };
-        if (navigationType === "traverse") forget();
-      },
-      { capture: true },
-    );
-  } else {
-    window.addEventListener("popstate", forget, { capture: true });
-  }
-}
-
 /**
  * Where the navigation started: the recent click, else the screen centre
- * (Back/Forward, keyboard).
+ * (Back/Forward, keyboard). A mouse's back button fires pointerdown too, so
+ * Back/Forward ignores the last click.
  */
-const clickPoint = () =>
-  lastPointer && performance.now() - lastPointer.time < 2000
+const clickPoint = ({ traverse }: TransitionContext) =>
+  !traverse && lastPointer && performance.now() - lastPointer.time < 2000
     ? lastPointer
     : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 
@@ -184,8 +144,8 @@ export const transitions = defineTransitions(stage, {
   // for Back/Forward). New page on top; the "radial reveal" version, a hole
   // in the old page, needs the engine's stacking order (planned).
   radialCover: {
-    enter: ({ stage }) => {
-      const { x, y } = clickPoint();
+    enter: ({ stage }, ctx) => {
+      const { x, y } = clickPoint(ctx);
       const radius = Math.hypot(
         Math.max(x, window.innerWidth - x),
         Math.max(y, window.innerHeight - y),
@@ -213,10 +173,11 @@ export const transitions = defineTransitions(stage, {
   // Family 4 — in sync: both pages move as one ------------------------------
 
   // Slider: the old page zooms out, both slide sideways, the new page zooms
-  // back in. Direction follows page order in routes.tsx.
+  // back in. `ctx.direction` follows page order in routes.tsx (use
+  // `ctx.traverse` too to make Back always move the other way).
   slider: {
     enter: ({ stage }, ctx) => {
-      const d = direction(ctx);
+      const d = ctx.direction;
 
       return gsap
         .timeline({ defaults: { ease: "power3.inOut" } })
@@ -229,7 +190,7 @@ export const transitions = defineTransitions(stage, {
         .to(stage, { scale: 1, duration: seconds(0.4) }, seconds(1));
     },
     exit: ({ stage, layers }, ctx) => {
-      const d = direction(ctx);
+      const d = ctx.direction;
 
       return gsap
         .timeline({ defaults: { ease: "power3.inOut" } })

@@ -38,11 +38,30 @@ export type StageElements<N extends string = string> = {
 
 // Transitions ------------------------------------------------------------
 
-export type TransitionContext = {
-  /** Page being left (null on first load). */
-  from: string | null;
+/** One end of a navigation: the path and the route it matched. */
+export type PageInfo<T extends string = string> = {
+  path: string;
+  /** Null for a 404. */
+  route: RouteDefinition<T> | null;
+  params: RouteParams;
+};
+
+/**
+ * Worked out once per navigation and shared by everything it moves: the
+ * entering page and every page that starts leaving because of it.
+ */
+export type TransitionContext<T extends string = string> = {
+  /** Page that was on top when the navigation started. */
+  from: PageInfo<T>;
   /** Page being entered. */
-  to: string;
+  to: PageInfo<T>;
+  /**
+   * 1 moving down the route list (or between pages of one route), -1 moving
+   * up. Order is the site's `routes` array; 404s count as last.
+   */
+  direction: 1 | -1;
+  /** True for Back/Forward (browser history), false for links and router.push. */
+  traverse: boolean;
 };
 
 /**
@@ -109,11 +128,9 @@ export type RouteMatch<T extends string = string> = {
 
 // Site -------------------------------------------------------------------
 
+/** What `resolveTransition` gets: the same context transitions receive. */
 export type ResolveTransitionContext<T extends string = string> =
-  TransitionContext & {
-    fromRoute: RouteDefinition<T> | null;
-    toRoute: RouteDefinition<T> | null;
-  };
+  TransitionContext<T>;
 
 export type SiteConfig<N extends string = string, T extends string = string> = {
   routes: RouteDefinition<T>[];
