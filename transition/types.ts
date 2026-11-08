@@ -66,6 +66,17 @@ export type TransitionContext<T extends string = string> = {
 
 export type TransitionOrder = "over" | "under";
 
+/** What `exit` gets: the navigation, plus how this page got here. */
+export type ExitContext<T extends string = string> = TransitionContext<T> & {
+  /**
+   * True if the page was cut off mid-enter. Its entering transition's
+   * `interrupt` has just run.
+   */
+  interrupted: boolean;
+  /** Transition the page entered with (null for the first page). */
+  enteredWith: string | null;
+};
+
 /**
  * One transition = how the incoming page enters + how the outgoing page exits.
  *
@@ -79,6 +90,11 @@ export type TransitionOrder = "over" | "under";
  * - A page below the new one is removed once the new page has entered. A
  *   page above it (`order: "under"`) is removed when its exit finishes, or
  *   earlier if `exit` calls `done()`.
+ * - A page cut off mid-enter leaves through another transition's exit, which
+ *   doesn't know what this enter did. `interrupt` undoes what an exit can't
+ *   (clips, masks, layers); exits still `settle()` position.
+ * - Inside enter / exit / interrupt, gsap selector strings are scoped to the
+ *   stage.
  */
 export type PageTransition<N extends string = string> = {
   /**
@@ -90,9 +106,19 @@ export type PageTransition<N extends string = string> = {
   enter(els: StageElements<N>, ctx: TransitionContext): gsap.core.Animation;
   exit(
     els: StageElements<N>,
-    ctx: TransitionContext,
+    ctx: ExitContext,
     done: () => void,
   ): gsap.core.Animation;
+  /**
+   * Optional. Runs when a page this transition brought in is cut off
+   * mid-enter, just before the new navigation's exit, and alongside it. Gets
+   * the context the page entered with. Return an animation to tidy up over
+   * time, or nothing for instant fixes.
+   */
+  interrupt?(
+    els: StageElements<N>,
+    ctx: TransitionContext,
+  ): gsap.core.Animation | void;
 };
 
 // Routes -----------------------------------------------------------------

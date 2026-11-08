@@ -11,9 +11,12 @@
 // Interruptions: a page cut off mid-enter leaves through whichever transition
 // the NEW navigation uses, which may not know what its enter animated. So:
 // - every exit includes `settle()`, which puts a half-entered page back in
-//   place as it leaves (a no-op for a page that had fully entered). Clips
-//   aren't reset: GSAP can't blend circle() into inset(); that's for the
-//   planned interrupt hook;
+//   place as it leaves (a no-op for a page that had fully entered);
+// - a transition whose enter leaves something an exit can't settle (a clip,
+//   a layer) defines `interrupt` to finish or undo it. It runs alongside the
+//   new exit, so it animates rather than jumps;
+// - an exit that animates a property an interrupt may still be animating
+//   (clipPath) uses `overwrite: "auto"` to take it over;
 // - movement of what's on screen uses the scroller (always screen-sized), not
 //   the content (which can be much taller).
 
@@ -61,6 +64,9 @@ const clickPoint = ({ traverse }: TransitionContext) =>
  * what the exit animates): a page cut off mid-enter is put back in place as it
  * leaves; a page that had fully entered is already there, so nothing moves.
  */
+/** Timing for interrupts finishing what an enter left half-done. */
+const tidy = () => ({ duration: seconds(0.6), ease: "power2.out" });
+
 const settle = (overrides: gsap.TweenVars = {}): gsap.TweenVars => ({
   xPercent: 0,
   yPercent: 0,
@@ -134,6 +140,9 @@ export const transitions = defineTransitions(stage, {
           ease: "expo.inOut",
         },
       ),
+    // Cut off half-open: keep opening while the next page covers it.
+    interrupt: ({ stage }) =>
+      gsap.to(stage, { clipPath: "inset(0% 0% 0% 0%)", ...tidy() }),
     // Nothing moves for a page that had fully entered; settle() only puts a
     // half-entered page back in place while it's covered.
     exit: ({ stage }) =>
@@ -161,6 +170,24 @@ export const transitions = defineTransitions(stage, {
         },
       );
     },
+    // Cut off part-way: grow the circle (same centre) to cover the screen.
+    interrupt: ({ stage }) => {
+      const circle = stage.style.clipPath.match(
+        /circle\(([\d.]+)px at ([\d.]+)px ([\d.]+)px\)/,
+      );
+      if (!circle) return;
+
+      const [x, y] = [Number(circle[2]), Number(circle[3])];
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+
+      return gsap.to(stage, {
+        clipPath: `circle(${radius}px at ${x}px ${y}px)`,
+        ...tidy(),
+      });
+    },
     exit: ({ stage, layers }) =>
       gsap
         .timeline({
@@ -184,6 +211,10 @@ export const transitions = defineTransitions(stage, {
         .timeline({ defaults: { duration: seconds(1), ease: "power3.out" } })
         .fromTo(stage, { scale: 0.92 }, { scale: 1 }, seconds(0.2))
         .fromTo(layers.overlay, { opacity: 0.6 }, { opacity: 0 }, seconds(0.2)),
+    // Cut off while still dimmed: lift the overlay. (An exit that dims it
+    // again wins: it's created after, so it renders last each frame.)
+    interrupt: ({ layers }) =>
+      gsap.to(layers.overlay, { opacity: 0, ...tidy() }),
     exit: ({ stage }) =>
       gsap
         .timeline()
@@ -248,13 +279,20 @@ export const transitions = defineTransitions(stage, {
     exit: ({ stage, scroller }) =>
       gsap
         .timeline({ defaults: { duration: seconds(1.2), ease: "expo.inOut" } })
-        // Start from the clip a split / tilt left behind, else full screen.
+        // Start from the clip a split / tilt left behind, else full screen
+        // (GSAP can't blend a circle into an inset). overwrite: take the clip
+        // over from an interrupt that's still opening it.
         .set(stage, {
           clipPath: stage.style.clipPath.startsWith("inset")
             ? stage.style.clipPath
             : "inset(0% 0% 0% 0%)",
+          overwrite: "auto",
         })
-        .to(stage, settle({ clipPath: "inset(0% 0% 100% 0%)" }), 0)
+        .to(
+          stage,
+          settle({ clipPath: "inset(0% 0% 100% 0%)", overwrite: "auto" }),
+          0,
+        )
         .to(
           scroller,
           { rotate: -7, yPercent: -20, transformOrigin: "100% 0%" },

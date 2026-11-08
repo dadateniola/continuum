@@ -82,16 +82,22 @@ export const Stage = ({
   isTop: boolean;
   children: React.ReactNode;
 }) => {
-  const { id, path, status, enteredBy, exitingBy } = entry;
+  const { id, path, status, enteredBy, exitingBy, stale } = entry;
   const { dispatch, site } = useTransitionEngine();
 
   // Refs
+  /** Engine-owned wrapper: transitions never get it, so nothing else animates it. */
+  const frameRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   /** Contexts holding everything `enter` animated, reverted once active. */
   const enterContextsRef = useRef<gsap.Context[]>([]);
+  /** Status the lifecycle last ran with, to spot an interrupted enter. */
+  const lastStatusRef = useRef<StageStatus | null>(null);
+  /** Whether the enter animation reached its end. */
+  const enterDoneRef = useRef(false);
 
   // The navigation currently moving this stage, if any
   const navigation =
@@ -102,6 +108,13 @@ export const Stage = ({
     const stage = stageRef.current!;
     const scroller = scrollerRef.current!;
     const content = contentRef.current!;
+
+    // Cut off mid-enter: was entering, now leaving, and the enter never ended.
+    const interrupted =
+      status === "exiting" &&
+      lastStatusRef.current === "entering" &&
+      !enterDoneRef.current;
+    lastStatusRef.current = status;
 
     if (status === "active") {
       // Undo every inline style enter set (stage, layers, their children…),
@@ -125,38 +138,80 @@ export const Stage = ({
       q: gsap.utils.selector(stage) as Query,
     };
 
-    const { ctx } = navigation;
-    const transition =
-      site.transitions[navigation.transition] ??
-      site.transitions[site.defaultTransition];
-    let anim!: gsap.core.Animation;
+    const pick = (name: string) =>
+      site.transitions[name] ?? site.transitions[site.defaultTransition];
+    const transition = pick(navigation.transition);
+    const anims: gsap.core.Animation[] = [];
 
+    // Contexts are scoped to the stage: selector strings ("h1") passed to
+    // gsap inside a transition only match inside this stage.
     if (status === "entering") {
       const context = gsap.context(() => {
-        anim = transition.enter(els, ctx);
-      });
+        anims.push(transition.enter(els, navigation.ctx));
+      }, stage);
       enterContextsRef.current.push(context);
 
       // Fires straight away if already complete (zero duration under reduced
       // motion), never if killed. Unlike eventCallback("onComplete"), it
       // doesn't replace an onComplete the transition set itself.
-      anim.then(() => dispatch({ type: "ENTERED", id }));
+      anims[0].then(() => {
+        enterDoneRef.current = true;
+        dispatch({ type: "ENTERED", id });
+      });
     } else {
-      anim = transition.exit(els, ctx, () =>
-        dispatch({ type: "EXITED", id }),
-      );
+      gsap.context(() => {
+        // The transition that brought the page in tidies up what its enter
+        // left half-done, alongside the new exit.
+        if (interrupted && enteredBy) {
+          const cleanup = pick(enteredBy.transition).interrupt?.(
+            els,
+            enteredBy.ctx,
+          );
+          if (cleanup) anims.push(cleanup);
+        }
 
-      // A page leaving above the new one ("under") is removed once its exit
-      // ends, so calling done() is optional there.
-      anim.then(() => dispatch({ type: "EXIT_COMPLETE", id }));
+        const exit = transition.exit(
+          els,
+          {
+            ...navigation.ctx,
+            interrupted,
+            enteredWith: enteredBy?.transition ?? null,
+          },
+          () => dispatch({ type: "EXITED", id }),
+        );
+        anims.push(exit);
+
+        // A page leaving above the new one ("under") is removed once its
+        // exit ends, so calling done() is optional there.
+        exit.then(() => dispatch({ type: "EXIT_COMPLETE", id }));
+      }, stage);
     }
 
     // Kill (not revert) on status change or unmount: the next animation
     // continues from wherever this one left the stage.
     return () => {
-      anim.kill();
+      anims.forEach((anim) => anim.kill());
     };
-  }, [status, id, navigation, site, dispatch]);
+  }, [status, id, navigation, enteredBy, site, dispatch]);
+
+  // Stale: an older page left behind by a newer navigation. Fade it out so it
+  // can't show through transitions that don't cover the screen (the slider's
+  // gaps). Its exit keeps running underneath; removal is unchanged.
+  useLayoutEffect(() => {
+    if (!stale) return;
+
+    const fade = gsap.to(frameRef.current, {
+      autoAlpha: 0,
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : 0.3,
+      ease: "power1.out",
+    });
+
+    return () => {
+      fade.kill();
+    };
+  }, [stale]);
 
   // Focus: once the new page is visible, move keyboard / screen reader users
   // into it. Not on first load, and not if they already focused something in it.
@@ -193,33 +248,47 @@ export const Stage = ({
 
   return (
     <StageContext.Provider value={api}>
-      {/* Stage: what transitions animate. Solid background is required:
-          a stage is removed once the stage above it has fully entered. */}
+      {/* Frame: owned by the engine (fades stale pages), never animated by
+          transitions. Same box as the stage. Inert while leaving (the stage
+          inherits it), so a leaving page on top lets clicks through. */}
       <div
-        ref={stageRef}
-        data-stage={status}
-        data-path={path}
-        data-transition={navigation?.transition}
+        ref={frameRef}
+        data-stage-frame
+        data-stale={stale || undefined}
         inert={isExiting}
-        className={cn("absolute inset-0 overflow-hidden", site.stage.className)}
+        className="absolute inset-0"
       >
-        {/* Scroller: each page scrolls on its own; the document never does */}
+        {/* Stage: what transitions animate. Solid background is required:
+          a stage is removed once the stage above it has fully entered. */}
         <div
-          ref={scrollerRef}
-          data-scroller
-          className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain"
+          ref={stageRef}
+          data-stage={status}
+          data-path={path}
+          data-transition={navigation?.transition}
+          data-entered-with={enteredBy?.transition}
+          className={cn(
+            "absolute inset-0 overflow-hidden",
+            site.stage.className,
+          )}
         >
-          {/* Content: the page itself */}
+          {/* Scroller: each page scrolls on its own; the document never does */}
           <div
-            ref={contentRef}
-            className="relative w-full min-h-full contain-paint"
+            ref={scrollerRef}
+            data-scroller
+            className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain"
           >
-            {children}
+            {/* Content: the page itself */}
+            <div
+              ref={contentRef}
+              className="relative w-full min-h-full contain-paint"
+            >
+              {children}
+            </div>
           </div>
-        </div>
 
-        {/* Layers from site/stage.tsx, as siblings of the scroller */}
-        {site.stage.Layers && createElement(site.stage.Layers)}
+          {/* Layers from site/stage.tsx, as siblings of the scroller */}
+          {site.stage.Layers && createElement(site.stage.Layers)}
+        </div>
       </div>
     </StageContext.Provider>
   );

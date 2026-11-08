@@ -38,6 +38,11 @@ export type StageEntry = {
   enteredBy: Navigation | null;
   /** The navigation that made this page leave (null until it leaves). */
   exitingBy: Navigation | null;
+  /**
+   * Left behind: already leaving and below the page a newer navigation is
+   * leaving from. The engine fades it out so it can't show through gaps.
+   */
+  stale: boolean;
 };
 
 type EngineState = {
@@ -73,7 +78,14 @@ export const newestEntry = (entries: StageEntry[]) =>
 const createInitialState = (path: string): EngineState => ({
   // First load shows the page without an enter animation.
   entries: [
-    { id: 0, path, status: "active", enteredBy: null, exitingBy: null },
+    {
+      id: 0,
+      path,
+      status: "active",
+      enteredBy: null,
+      exitingBy: null,
+      stale: false,
+    },
   ],
   seq: 0,
 });
@@ -96,15 +108,28 @@ const engineReducer = (
         status: "entering",
         enteredBy: navigation,
         exitingBy: null,
+        stale: false,
       };
+
+      // Pages below the one being left are older pages still on their way
+      // out. Whatever this navigation does, they're no longer meant to be
+      // seen: mark them stale (faded out by their Stage). Pages above it
+      // (leaving through an "under" exit) keep animating.
+      const currentAt = state.entries.findIndex((e) => e.id === current?.id);
 
       // Everything that isn't already leaving starts leaving, through this
       // navigation.
-      let entries = state.entries.map((existing) =>
-        existing.status === "exiting"
-          ? existing
-          : { ...existing, status: "exiting" as const, exitingBy: navigation },
-      );
+      let entries = state.entries.map((existing, i) => {
+        const left =
+          existing.status === "exiting"
+            ? existing
+            : {
+                ...existing,
+                status: "exiting" as const,
+                exitingBy: navigation,
+              };
+        return i < currentAt && !left.stale ? { ...left, stale: true } : left;
+      });
 
       // "over": on top of everything. "under": directly beneath the current
       // page (not beneath everything), so anything older stays hidden.

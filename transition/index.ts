@@ -27,6 +27,7 @@ export type {
   PageTransition,
   RouteDefinition,
   TransitionOrder,
+  ExitContext,
   TransitionContext,
   RouteComponentProps,
   GroupDefinition,

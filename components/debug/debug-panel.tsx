@@ -230,6 +230,7 @@ const Panel = () => {
                     })}
                   >
                     {entry.status} · {formatNavigation(stageNavigation(entry))}
+                    {entry.stale && " · stale"}
                   </span>
                 </li>
               ))}
