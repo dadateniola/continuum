@@ -19,9 +19,18 @@ export const site = defineSite({
   // matched route with its `group`, params), `direction` and `traverse`.
   // Return undefined to fall through to the route, then `defaultTransition`.
   //
-  // The debug panel's override comes first. Add pair rules after it, e.g.:
-  //   if (ctx.from.route?.group !== ctx.to.route?.group) return "curtain";
-  resolveTransition: () => debugStore.getForcedTransition() ?? undefined,
+  // The debug panel's override comes first, then: moving between sites is a
+  // curtain (404s aren't a site, so they fall through to the default).
+  resolveTransition: ({ from, to }) => {
+    const forced = debugStore.getForcedTransition();
+    if (forced) return forced;
+
+    if (from.route && to.route && from.route.group !== to.route.group) {
+      return "curtain";
+    }
+
+    return undefined;
+  },
 
   // Most stages mounted at once during rapid navigation (oldest dropped).
   maxStages: 4,

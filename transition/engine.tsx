@@ -5,6 +5,7 @@ import {
   useRef,
   useMemo,
   useEffect,
+  useState,
   useReducer,
   useContext,
   createContext,
@@ -15,6 +16,7 @@ import {
 import type { SiteConfig, TransitionOrder, TransitionContext } from "./types";
 
 // Imports
+import { cn } from "@/utils/cn";
 import { createTransitionContext, resolveTransition } from "./routing";
 
 // Type Definitions
@@ -61,6 +63,9 @@ type EngineContextValue = {
   state: EngineState;
   dispatch: React.Dispatch<EngineAction>;
   site: SiteConfig;
+  /** Where stages portal their screen layers (null until the host mounts). */
+  screenHost: HTMLElement | null;
+  setScreenHost: (element: HTMLElement | null) => void;
 };
 
 // Helpers
@@ -269,7 +274,12 @@ export const TransitionProvider = ({
     dispatch({ type: "NAVIGATE", navigation, maxStages });
   }, [pathname, maxStages, site]);
 
-  const value = useMemo(() => ({ state, dispatch, site }), [state, site]);
+  const [screenHost, setScreenHost] = useState<HTMLElement | null>(null);
+
+  const value = useMemo(
+    () => ({ state, dispatch, site, screenHost, setScreenHost }),
+    [state, site, screenHost],
+  );
 
   return (
     <EngineContext.Provider value={value}>{children}</EngineContext.Provider>
@@ -280,7 +290,26 @@ export const TransitionProvider = ({
 export const useTransitionEngine = () => {
   const context = useContext(EngineContext);
   if (!context) {
-    throw new Error("useTransitionEngine must be used inside TransitionProvider");
+    throw new Error(
+      "useTransitionEngine must be used inside TransitionProvider",
+    );
   }
   return context;
+};
+
+/**
+ * Where screen layers (`ScreenLayers` in site/stage) render: one fixed box
+ * above every stage. Place it in the app shell; its position in the tree and
+ * its z-index decide what screen layers cover (e.g. above the navbar or not).
+ */
+export const ScreenLayerHost = ({ className }: { className?: string }) => {
+  const { setScreenHost } = useTransitionEngine();
+
+  return (
+    <div
+      ref={setScreenHost}
+      data-screen-layers
+      className={cn("fixed inset-0 pointer-events-none", className)}
+    />
+  );
 };

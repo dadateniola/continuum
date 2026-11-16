@@ -7,7 +7,11 @@
 
 export { Stages } from "./stages";
 export { useStage, useStageGSAP } from "./stage";
-export { TransitionProvider, useTransitionEngine } from "./engine";
+export {
+  ScreenLayerHost,
+  TransitionProvider,
+  useTransitionEngine,
+} from "./engine";
 export {
   defineSite,
   defineGroup,

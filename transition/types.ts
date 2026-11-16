@@ -22,6 +22,14 @@ export type StageConfig<N extends string = string> = {
    * Can call `useStage()` to vary per page.
    */
   Layers?: ComponentType;
+  /**
+   * Screen layers: like `Layers`, but rendered for every page into the
+   * `<ScreenLayerHost />`, above all stages (curtains, full-screen covers).
+   * Each page brings its own, so rapid navigations stack them like pages.
+   * Same `{...layer("name")}` markers; they're also `layers.<name>`.
+   * Removed with their page. Needs `<ScreenLayerHost />` in the app shell.
+   */
+  ScreenLayers?: ComponentType;
 };
 
 export type StageElements<N extends string = string> = {

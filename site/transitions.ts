@@ -300,6 +300,68 @@ export const transitions = defineTransitions(stage, {
         ),
   },
 
+  // Family 1 — cover screen: a curtain above everything, between sites ------
+  // Panels in the destination site's colours rise from the bottom, the new
+  // page appears underneath once covered, the site name rises in and out,
+  // then the panels leave through the top. Neither page moves.
+  curtain: {
+    enter: ({ stage, layers }) => {
+      const q = gsap.utils.selector(layers.curtain);
+      const panels = q("[data-curtain-panel]");
+
+      return (
+        gsap
+          .timeline({ defaults: { ease: "expo.inOut" } })
+          // Hidden before the first paint (a timeline's set waits for the
+          // next tick otherwise).
+          .set(stage, { autoAlpha: 0, immediateRender: true })
+          .set(layers.curtain, { autoAlpha: 1 })
+          .fromTo(
+            panels,
+            { yPercent: 100 },
+            { yPercent: 0, duration: seconds(0.8), stagger: seconds(0.12) },
+          )
+          // Covered: swap the page in underneath.
+          .set(stage, { autoAlpha: 1 })
+          .fromTo(
+            q("[data-curtain-line]"),
+            { yPercent: 110 },
+            { yPercent: 0, duration: seconds(0.6), ease: "expo.out" },
+            "-=0.1",
+          )
+          .to(q("[data-curtain-line]"), {
+            yPercent: -110,
+            duration: seconds(0.45),
+            ease: "expo.in",
+            delay: seconds(0.3),
+          })
+          // Last in, first out.
+          .to([...panels].reverse(), {
+            yPercent: -100,
+            duration: seconds(0.8),
+            stagger: seconds(0.12),
+          })
+      );
+    },
+    // Cut off mid-curtain: the name and panels leave through the top
+    // (quickly), uncovering whatever comes next. A newer curtain, if any, is
+    // already above this one.
+    interrupt: ({ layers }) => {
+      const q = gsap.utils.selector(layers.curtain);
+      return gsap
+        .timeline({ defaults: tidy() })
+        .to(q("[data-curtain-line]"), { yPercent: -110 }, 0)
+        .to(
+          [...q("[data-curtain-panel]")].reverse(),
+          { yPercent: -100, stagger: seconds(0.08) },
+          0,
+        );
+    },
+    // The old page just waits to be covered (and removed).
+    exit: ({ stage }) =>
+      gsap.to(stage, settle({ duration: seconds(0.6), ease: "power2.out" })),
+  },
+
   // Family 4 — in sync: both pages move as one ------------------------------
 
   // Slider: the old page zooms out, both slide sideways, the new page zooms

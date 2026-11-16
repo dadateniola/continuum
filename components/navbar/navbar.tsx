@@ -13,11 +13,16 @@ const NAV_ROUTES = routes.filter((route) => route.nav);
 
 // Fixed above every page (outside the stages), so it doesn't transition.
 // mix-blend-difference keeps it readable on light and dark pages alike.
-const Navbar = () => {
+const Navbar = ({ className }: { className?: string }) => {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed z-3 top-0 inset-x-0 px-6 py-5 flex items-center justify-between text-white mix-blend-difference">
+    <nav
+      className={cn(
+        "fixed top-0 inset-x-0 px-6 py-5 flex items-center justify-between text-white mix-blend-difference",
+        className,
+      )}
+    >
       <Link href="/" className="font-medium">
         Continuum
       </Link>

@@ -16,6 +16,7 @@ import type { StageEntry, StageStatus } from "./engine";
 
 // Imports
 import { cn } from "@/utils/cn";
+import { createPortal } from "react-dom";
 import { useTransitionEngine } from "./engine";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 
@@ -49,22 +50,25 @@ const warnedLayers = new Set<string>();
 
 /** Layer roots rendered by site Layers (anything marked data-layer outside the scroller). */
 const collectLayers = (
-  stage: HTMLElement,
+  roots: (HTMLElement | null)[],
   scroller: HTMLElement,
   names: readonly string[],
 ) => {
   const layers: Record<string, HTMLElement> = {};
 
-  stage.querySelectorAll<HTMLElement>("[data-layer]").forEach((el) => {
-    if (!scroller.contains(el)) layers[el.dataset.layer!] = el;
-  });
+  // The stage (minus page content) and this page's screen layers.
+  for (const root of roots) {
+    root?.querySelectorAll<HTMLElement>("[data-layer]").forEach((el) => {
+      if (!scroller.contains(el)) layers[el.dataset.layer!] = el;
+    });
+  }
 
   if (process.env.NODE_ENV !== "production") {
     for (const name of names) {
       if (layers[name] || warnedLayers.has(name)) continue;
       warnedLayers.add(name);
       console.warn(
-        `[transition] Layer "${name}" is declared in site/stage but not rendered by its Layers component.`,
+        `[transition] Layer "${name}" is declared in site/stage but not rendered by its Layers or ScreenLayers component (or <ScreenLayerHost /> is missing).`,
       );
     }
   }
@@ -83,11 +87,13 @@ export const Stage = ({
   children: React.ReactNode;
 }) => {
   const { id, path, status, enteredBy, exitingBy, stale } = entry;
-  const { dispatch, site } = useTransitionEngine();
+  const { dispatch, site, screenHost } = useTransitionEngine();
 
   // Refs
   /** Engine-owned wrapper: transitions never get it, so nothing else animates it. */
   const frameRef = useRef<HTMLDivElement>(null);
+  /** This page's screen layers, in the host above every stage. */
+  const screenRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -134,7 +140,11 @@ export const Stage = ({
       stage,
       scroller,
       content,
-      layers: collectLayers(stage, scroller, site.stage.layers?.names ?? []),
+      layers: collectLayers(
+        [stage, screenRef.current],
+        scroller,
+        site.stage.layers?.names ?? [],
+      ),
       q: gsap.utils.selector(stage) as Query,
     };
 
@@ -200,7 +210,9 @@ export const Stage = ({
   useLayoutEffect(() => {
     if (!stale) return;
 
-    const fade = gsap.to(frameRef.current, {
+    // Its screen layers too: they live outside the frame.
+    const targets = [frameRef.current, screenRef.current].filter(Boolean);
+    const fade = gsap.to(targets, {
       autoAlpha: 0,
       duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? 0
@@ -290,6 +302,23 @@ export const Stage = ({
           {site.stage.Layers && createElement(site.stage.Layers)}
         </div>
       </div>
+
+      {/* Screen layers: portaled above every stage. Newer pages mount later,
+          so their screen layers sit on top. Inert while leaving, like the
+          frame; the host doesn't take pointer events. */}
+      {site.stage.ScreenLayers &&
+        screenHost &&
+        createPortal(
+          <div
+            ref={screenRef}
+            data-screen-layers-for={path}
+            inert={isExiting}
+            className="absolute inset-0"
+          >
+            {createElement(site.stage.ScreenLayers)}
+          </div>,
+          screenHost,
+        )}
     </StageContext.Provider>
   );
 };
