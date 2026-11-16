@@ -193,7 +193,7 @@ export const transitions = defineTransitions(stage, {
         .timeline({
           defaults: { duration: seconds(1.1), ease: "power3.inOut" },
         })
-        .to(stage, settle({ scale: 0.95 }), 0)
+        .to(stage, settle({ scale: 1.1 }), 0)
         .to(layers.overlay, { opacity: 0.5 }, 0),
   },
 
