@@ -19,10 +19,14 @@ export const site = defineSite({
   // matched route with its `group`, params), `direction` and `traverse`.
   // Return undefined to fall through to the route, then `defaultTransition`.
   //
-  // The debug panel's override comes first, then: moving between sites is a
-  // curtain (404s aren't a site, so they fall through to the default).
+  // The debug panel's override comes first (a fixed transition, or a random
+  // one in mix mode), then: moving between sites is a curtain (404s aren't a
+  // site, so they fall through to the default).
+  //
+  // The engine calls this once per navigation and keeps the answer, so the
+  // pages moving in and out always agree, even with a random pick.
   resolveTransition: ({ from, to }) => {
-    const forced = debugStore.getForcedTransition();
+    const forced = debugStore.pickForcedTransition();
     if (forced) return forced;
 
     if (from.route && to.route && from.route.group !== to.route.group) {

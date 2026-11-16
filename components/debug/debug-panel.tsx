@@ -11,12 +11,12 @@ import { usePathname, useRouter } from "next/navigation";
 
 // Types
 import type { Navigation, SiteConfig, StageEntry } from "@/transition";
-import type { TransitionName } from "@/site/transitions";
+import type { DebugChoice } from "@/site/debug";
 
 // Imports
 import { cn } from "@/utils/cn";
 import { GROUPS } from "@/site/routes";
-import { debugStore } from "@/site/debug";
+import { MIX, debugStore } from "@/site/debug";
 import { useTransitionEngine } from "@/transition";
 import { TRANSITION_NAMES } from "@/site/transitions";
 import {
@@ -55,17 +55,25 @@ const describeLink = (href: string, pathname: string, site: SiteConfig) => {
   const toRoute = toMatch?.route ?? null;
 
   const ctx = createTransitionContext(site, pathname, to);
-  const { name } = resolveTransition(site, ctx);
-  const forced = debugStore.getForcedTransition();
-  const rule = site.resolveTransition?.(ctx);
+  const choice = debugStore.getForcedTransition();
 
-  const source = forced
-    ? "forced (debug)"
-    : rule
-      ? "pair rule"
-      : toRoute?.transition
-        ? `route${toRoute.group ? ` / ${groupLabel(toRoute.group)}` : ""}`
-        : "default";
+  // Mix: the pick happens when the navigation starts. Resolving here would
+  // use it up (and be random on every render).
+  let name = "random";
+  let source = "mix";
+
+  if (choice !== MIX) {
+    name = resolveTransition(site, ctx).name;
+    const rule = site.resolveTransition?.(ctx);
+
+    source = choice
+      ? "forced (debug)"
+      : rule
+        ? "pair rule"
+        : toRoute?.transition
+          ? `route${toRoute.group ? ` / ${groupLabel(toRoute.group)}` : ""}`
+          : "default";
+  }
 
   // The page's title ("Aro Bakehouse · Atelier"); the site is added only when
   // the title doesn't already name it.
@@ -245,12 +253,13 @@ const Panel = () => {
                 value={forced ?? ""}
                 onChange={(event) =>
                   debugStore.setForcedTransition(
-                    (event.target.value || null) as TransitionName | null,
+                    (event.target.value || null) as DebugChoice,
                   )
                 }
                 className="bg-white/10 rounded px-1 py-0.5"
               >
                 <option value="">Auto (site rules)</option>
+                <option value={MIX}>Mix (random each time)</option>
                 {TRANSITION_NAMES.map((name) => (
                   <option key={name} value={name}>
                     {name}
