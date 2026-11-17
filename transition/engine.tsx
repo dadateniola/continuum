@@ -59,6 +59,8 @@ export type StageEntry = {
   status: StageStatus;
   /** The navigation that brought this page in (null on first load). */
   enteredBy: Navigation | null;
+  /** Id of the page that was on top when this one was navigated to. */
+  previous: number | null;
   /** The navigation that made this page leave (null until it leaves). */
   exitingBy: Navigation | null;
   /**
@@ -99,6 +101,13 @@ type EngineContextValue = {
   /** While any is open, the whole viewport is inert. */
   registerViewportModal: () => () => void;
   isViewportLocked: boolean;
+  /**
+   * Holds the first page's intro until the returned function is called (a
+   * loader covering the first paint). `useIntroHold` wraps it.
+   */
+  holdIntro: () => () => void;
+  /** Calls back once nothing holds the intro (at once if nothing does). */
+  onIntroReady: (callback: () => void) => () => void;
 };
 
 // Helpers
@@ -120,6 +129,7 @@ const createInitialState = (path: string): EngineState => ({
       id: 0,
       path,
       status: "active",
+      previous: null,
       enteredBy: null,
       exitingBy: null,
       stale: false,
@@ -144,6 +154,7 @@ const engineReducer = (
         id,
         path,
         status: "entering",
+        previous: current?.id ?? null,
         enteredBy: navigation,
         exitingBy: null,
         stale: false,
@@ -360,6 +371,41 @@ export const TransitionProvider = ({
     return () => setViewportModals((count) => count - 1);
   }, []);
 
+  // First-load intro gate: loaders hold it; the first page's intro waits.
+  const introHoldsRef = useRef(0);
+  const introListenersRef = useRef(new Set<() => void>());
+
+  const holdIntro = useCallback(() => {
+    introHoldsRef.current += 1;
+    let released = false;
+
+    return () => {
+      if (released) return;
+      released = true;
+      introHoldsRef.current -= 1;
+
+      // Next frame, and only if still free: in Strict Mode a hold is
+      // released and taken again at once, which mustn't open the gate.
+      requestAnimationFrame(() => {
+        if (introHoldsRef.current > 0) return;
+        const listeners = [...introListenersRef.current];
+        introListenersRef.current.clear();
+        listeners.forEach((listener) => listener());
+      });
+    };
+  }, []);
+
+  const onIntroReady = useCallback((callback: () => void) => {
+    if (introHoldsRef.current === 0) {
+      callback();
+      return () => {};
+    }
+    introListenersRef.current.add(callback);
+    return () => {
+      introListenersRef.current.delete(callback);
+    };
+  }, []);
+
   const value = useMemo(
     () => ({
       state,
@@ -374,6 +420,8 @@ export const TransitionProvider = ({
       onNavigationStart,
       registerViewportModal,
       isViewportLocked: viewportModals > 0,
+      holdIntro,
+      onIntroReady,
     }),
     [
       state,
@@ -385,6 +433,8 @@ export const TransitionProvider = ({
       onNavigationStart,
       registerViewportModal,
       viewportModals,
+      holdIntro,
+      onIntroReady,
     ],
   );
 

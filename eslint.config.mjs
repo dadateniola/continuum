@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Plain Node scripts (Playwright), not part of the app
+    "tests/**",
   ]),
 ]);
 

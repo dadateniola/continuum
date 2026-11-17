@@ -2,8 +2,7 @@
 // transitions can animate.
 
 // Imports
-import { cn } from "@/utils/cn";
-import { GROUPS } from "./routes";
+import { routes } from "./routes";
 import { matchRoute } from "@/transition/routing";
 import { defineLayers, defineStage, useStage } from "@/transition";
 
@@ -16,36 +15,6 @@ const { layer } = layers;
 // Viewport layers: inside the viewport, above every page. They're
 // `viewport.layers.<name>` (useViewport() and transitions' els.viewport).
 const viewportLayers = defineLayers(["dim"]);
-
-/**
- * Curtain look per site: the panels that rise (bottom to top, in order) and
- * the site name shown on the last one.
- */
-const CURTAINS: Record<
-  string,
-  { panels: string[]; text: string; font: string }
-> = {
-  index: {
-    panels: ["#bdb9b2", "#0b0b0a"],
-    text: "#edebe6",
-    font: "font-sans font-medium tracking-tight",
-  },
-  atelier: {
-    panels: ["#2c3946", "#0e0f12"],
-    text: "#f4f3ef",
-    font: "font-instrument italic",
-  },
-  reserve: {
-    panels: ["#f3ece6", "#232b22"],
-    text: "#efe8dc",
-    font: "font-cormorant font-light",
-  },
-  glasshouse: {
-    panels: ["#7f837d", "#1a1a18"],
-    text: "#f1efea",
-    font: "font-mono uppercase tracking-tight",
-  },
-};
 
 /**
  * Rendered inside every stage, next to the scroller. Any JSX: mark each layer
@@ -73,17 +42,11 @@ const StageLayers = () => {
 /**
  * Rendered for every page into <ScreenLayerHost /> (above every stage and the
  * navbar). Hidden until a transition shows it; reverted to hidden once the
- * page is in. Each page's curtain uses its own site's colours and name, so
- * the curtain always announces where you're going.
+ * page is in. The curtain names the page you're going to.
  */
 const ScreenLayers = () => {
   const { path } = useStage();
-  const route = matchRoute(
-    GROUPS.flatMap((g) => g.routes),
-    path,
-  )?.route;
-  const group = GROUPS.find((g) => g.id === route?.group);
-  const curtain = CURTAINS[group?.id ?? ""] ?? CURTAINS.index;
+  const route = matchRoute(routes, path)?.route;
 
   return (
     <div
@@ -91,7 +54,7 @@ const ScreenLayers = () => {
       aria-hidden
       className="absolute inset-0 invisible pointer-events-none"
     >
-      {curtain.panels.map((color) => (
+      {["var(--paper-deep)", "var(--ink)"].map((color) => (
         <div
           key={color}
           data-curtain-panel
@@ -100,17 +63,14 @@ const ScreenLayers = () => {
         />
       ))}
 
-      {/* Site name, rising from behind a mask */}
-      <div
-        className="absolute inset-0 flex items-center justify-center"
-        style={{ color: curtain.text }}
-      >
-        <span className="block overflow-hidden py-[0.1em]">
+      {/* Page name, rising from behind a mask */}
+      <div className="absolute inset-0 flex items-center justify-center text-paper">
+        <span className="block overflow-hidden pb-[0.12em]">
           <span
             data-curtain-line
-            className={cn("block text-[11vw] leading-none", curtain.font)}
+            className="display block px-[1vw] text-[11vw] leading-[150%] italic"
           >
-            {group?.label ?? "Continuum"}
+            {route?.label ?? "Continuum"}
           </span>
         </span>
       </div>

@@ -1,15 +1,37 @@
-// Imports
-import { PagePlaceholder } from "@/components/ui/page-placeholder";
+"use client";
 
-const NotFound = () => (
-  <PagePlaceholder
-    counter="404"
-    title="Not found"
-    className="bg-background text-index-text"
-    labelClassName="index-label text-index-muted"
-    titleClassName="text-[clamp(72px,12vw,180px)] leading-[0.86] tracking-[-0.055em]"
-    links={[{ href: "/", label: "Back to the index" }]}
-  />
-);
+import Link from "next/link";
+
+// Imports
+import { gsap } from "@/lib/gsap";
+import { useStageIntro } from "@/transition";
+import { Lines } from "@/components/motion/lines";
+
+const NotFound = () => {
+  useStageIntro(({ q }) =>
+    gsap.from(q("[data-line]"), {
+      yPercent: 110,
+      duration: 1.4,
+      stagger: 0.08,
+      ease: "expo.out",
+    }),
+  );
+
+  return (
+    <main className="gutter min-h-svh bg-paper text-ink flex flex-col justify-end pb-10 pt-32">
+      <p className="label">(404)</p>
+      <h1 className="display mt-6 text-[clamp(4rem,14vw,14rem)]">
+        <Lines lines={["Nothing", <em key="here">here.</em>]} />
+      </h1>
+      <p className="mt-8 max-w-[24rem] text-[15px] leading-relaxed">
+        This page was never taken, or it has been put away.{" "}
+        <Link href="/" className="underline underline-offset-4">
+          Back to the studio
+        </Link>
+        .
+      </p>
+    </main>
+  );
+};
 
 export default NotFound;

@@ -1,11 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Geist_Mono,
-  Inter_Tight,
-  Hanken_Grotesk,
-  Instrument_Serif,
-  Cormorant_Garamond,
-} from "next/font/google";
+import { Geist_Mono, Inter_Tight, Instrument_Serif } from "next/font/google";
 
 // CSS
 import "./globals.css";
@@ -24,7 +18,7 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 });
 
-// Atelier accents
+// Display serif
 const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
@@ -32,23 +26,11 @@ const instrumentSerif = Instrument_Serif({
   variable: "--font-instrument-serif",
 });
 
-// Reserve
-const cormorantGaramond = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant-garamond",
-});
-
-const hankenGrotesk = Hanken_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-hanken-grotesk",
-});
-
 // Metadata
 export const metadata: Metadata = {
   title: { default: "Continuum", template: "%s — Continuum" },
-  description: "A study in page transitions: three small sites on one dark floor.",
+  description:
+    "Continuum is a photography and art direction studio in Lagos. A demo site for a Next.js + GSAP page transition engine.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -60,8 +42,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         interTight.variable,
         geistMono.variable,
         instrumentSerif.variable,
-        cormorantGaramond.variable,
-        hankenGrotesk.variable,
       )}
     >
       <body>{children}</body>

@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { LenisOptions } from "lenis";
 
 // Stage ------------------------------------------------------------------
 
@@ -70,6 +71,13 @@ export type StageElements<N extends string = string> = {
    * other stages. (Pages' `useStage().q` searches only the page content.)
    */
   q: (selector: string) => HTMLElement[];
+  /**
+   * In `enter`: the stage of the page this navigation is leaving (null on
+   * an exit, or if it's already gone). Read it, don't animate it: it has its
+   * own exit. Shared element transitions find their pairs here
+   * (`findSharedPair`).
+   */
+  previous: HTMLDivElement | null;
 };
 
 // Transitions ------------------------------------------------------------
@@ -161,6 +169,11 @@ export type PageTransition<N extends string = string> = {
     els: StageElements<N>,
     ctx: TransitionContext,
   ): gsap.core.Animation | void;
+  /**
+   * Seconds into `enter` when the new page is visible enough for its own
+   * intro to start (`useStageIntro`). Default: when `enter` ends.
+   */
+  reveal?: number;
 };
 
 // Routes -----------------------------------------------------------------
@@ -227,4 +240,11 @@ export type SiteConfig<N extends string = string, T extends string = string> = {
   resolveTransition?(ctx: ResolveTransitionContext<T>): T | undefined;
   /** Most stages mounted at once (oldest dropped beyond this). Default 4. */
   maxStages?: number;
+  /**
+   * Smooth scrolling (Lenis) inside every page: its options, or false for
+   * native scrolling. Default: on, with Lenis' defaults. Each page gets its
+   * own instance, running only while the page is active and unlocked.
+   * Reduced motion turns smoothing off (Lenis' `respectReducedMotion`).
+   */
+  smoothScroll?: false | Omit<LenisOptions, "wrapper" | "content" | "autoRaf">;
 };

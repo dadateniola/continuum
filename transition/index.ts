@@ -6,7 +6,24 @@
 // importing it on the server would pull them in.
 
 export { Stages } from "./stages";
-export { useStage, useStageGSAP, StagePortal, useStageModal } from "./stage";
+export {
+  useStage,
+  useStageGSAP,
+  useStageIntro,
+  useStageScroll,
+  useStageLayoutEffect,
+  StagePortal,
+  useStageModal,
+} from "./stage";
+export { useIntroHold } from "./intro";
+export {
+  shared,
+  findSharedPair,
+  flyShared,
+  cancelFlights,
+  type SharedPair,
+  type FlightOptions,
+} from "./shared";
 export { Presence } from "./presence";
 export {
   useViewport,

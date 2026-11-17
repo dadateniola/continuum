@@ -1,30 +1,51 @@
 @import "tailwindcss";
 
-/* Sites: each file holds one site's colour tokens and text styles */
-@import "../styles/index.css";
-@import "../styles/atelier.css";
-@import "../styles/reserve.css";
-@import "../styles/glasshouse.css";
-
 /* Root */
 :root {
-  /* Colors */
-  --background: #0b0b0a; /* the dark floor under every page */
-  --foreground: #edebe6;
+  /* Colors: paper and ink, nothing else. The images carry the colour. */
+  --paper: #efede8;
+  --paper-deep: #e3e0d9;
+  --ink: #141413;
+  --ink-soft: #24231f;
+  --muted: #77746c;
+  --line: rgb(20 20 19 / 0.16);
+  --line-inverse: rgb(239 237 232 / 0.18);
+  --placeholder: #dcd8d0;
+
+  --background: var(--paper); /* every page's ground */
+  --foreground: var(--ink);
+
+  /* Image fade-in once loaded */
+  --image-fade: 700ms;
 }
 
 /* Theme */
 @theme inline {
   /* Fonts (loaded in app/layout.tsx) */
   --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-instrument: var(--font-instrument-serif), Georgia, serif;
-  --font-cormorant: var(--font-cormorant-garamond), Georgia, serif;
-  --font-hanken: var(--font-hanken-grotesk), ui-sans-serif, system-ui, sans-serif;
 
   /* Colors */
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-inverse: var(--line-inverse);
+  --color-placeholder: var(--placeholder);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
+  /* Loading pulse for image frames */
+  --animate-image-pulse: image-pulse 1.6s ease-in-out infinite;
+
+  @keyframes image-pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
 }
 
 /* Utilities */
@@ -40,6 +61,25 @@
   @apply flex items-center justify-center;
 }
 
+/* Small uppercase labels: indexes, meta, buttons */
+@utility label {
+  @apply font-mono text-[11px] leading-none uppercase tracking-[0.08em];
+}
+
+/* Display type: the serif, tight */
+@utility display {
+  @apply font-serif font-normal leading-[100%] tracking-[-0.015em];
+}
+
+/* Page gutters and the 12-column grid every section sits on */
+@utility gutter {
+  @apply px-5 md:px-8;
+}
+
+@utility grid-12 {
+  @apply grid grid-cols-12 gap-x-4 md:gap-x-5;
+}
+
 /* Base */
 @layer base {
   /* The document never scrolls: each page scrolls inside its own stage. */
@@ -50,18 +90,40 @@
     overflow: hidden;
   }
 
+  /* Ink under the pages: what menus and sheets sit on as the pages move */
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-ink text-foreground font-sans;
   }
 
   button {
     @apply cursor-pointer;
   }
 
+  ::selection {
+    @apply bg-ink text-paper;
+  }
+
   /* Programmatic focus targets (page headings after navigation) */
   [tabindex="-1"]:focus {
     outline: none;
   }
+
+  :focus-visible {
+    @apply outline outline-1 outline-offset-4 outline-current;
+  }
+}
+
+/* Smooth scroll (Lenis, per page). From lenis/dist/lenis.css, minus the
+   rule that clips a stopped scroller: pages stop while they transition, and
+   clipping would jump them to the top. */
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
 }
 
 /* Reduced motion: CSS transitions are switched off and keyframe animations
