@@ -13,6 +13,10 @@ import { defineLayers, defineStage, useStage } from "@/transition";
 const layers = defineLayers(["overlay", "curtain"]);
 const { layer } = layers;
 
+// Viewport layers: inside the viewport, above every page. They're
+// `viewport.layers.<name>` (useViewport() and transitions' els.viewport).
+const viewportLayers = defineLayers(["dim"]);
+
 /**
  * Curtain look per site: the panels that rise (bottom to top, in order) and
  * the site name shown on the last one.
@@ -114,6 +118,15 @@ const ScreenLayers = () => {
   );
 };
 
+/** Rendered once inside the viewport, above every page. */
+const ViewportLayers = () => (
+  // Darkens every page at once (a sheet or menu open over them)
+  <div
+    {...viewportLayers.layer("dim")}
+    className="absolute inset-0 bg-black opacity-0 pointer-events-none"
+  />
+);
+
 export const stage = defineStage({
   // Solid background required: a stage is removed once the stage above it
   // has fully entered, so it must cover what's underneath. Each page paints
@@ -122,4 +135,5 @@ export const stage = defineStage({
   layers,
   Layers: StageLayers,
   ScreenLayers,
+  viewport: { Layers: ViewportLayers },
 });

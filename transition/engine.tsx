@@ -8,17 +8,23 @@ import {
   useState,
   useReducer,
   useContext,
+  useCallback,
   createContext,
   useLayoutEffect,
 } from "react";
 
 // Types
-import type { SiteConfig, TransitionOrder, TransitionContext } from "./types";
+import type {
+  SiteConfig,
+  PageTransition,
+  TransitionOrder,
+  TransitionContext,
+} from "./types";
 
 // Imports
 import { cn } from "@/utils/cn";
 import { createTransitionContext, resolveTransition } from "./routing";
-import { REDUCED_MOTION, getTransition, prefersReducedMotion } from "./motion";
+import { REDUCED_MOTION, getTransition } from "./motion";
 
 // Type Definitions
 export type StageStatus = "entering" | "active" | "exiting";
@@ -28,9 +34,23 @@ export type Navigation = {
   ctx: TransitionContext;
   /** Transition name, resolved once: every page this navigation moves uses it. */
   transition: string;
+  /**
+   * The transition itself, resolved once. (A takeover's transition lives in
+   * a component, not in the site's library, so the name alone can't find it.)
+   */
+  definition: PageTransition;
   /** Where the new page goes: on top, or directly beneath the current page. */
   order: TransitionOrder;
+  /**
+   * Run by UI outside the pages (`useNavigationTakeover`). Its animations
+   * aren't reverted when the page becomes active: the takeover leaves things
+   * at rest itself.
+   */
+  isTakeover: boolean;
 };
+
+type Takeover = { name: string; transition: PageTransition };
+type NavigationListener = (navigation: Navigation) => void;
 
 export type StageEntry = {
   /** Unique per visit, not per path: the same path can be mounted twice. */
@@ -67,6 +87,18 @@ type EngineContextValue = {
   /** Where stages portal their screen layers (null until the host mounts). */
   screenHost: HTMLElement | null;
   setScreenHost: (element: HTMLElement | null) => void;
+  /** The box all stages sit in (null until mounted). */
+  viewport: HTMLDivElement | null;
+  setViewport: (element: HTMLDivElement | null) => void;
+  /** UI that owns navigations while active; the latest registered wins. */
+  registerTakeover: (takeover: Takeover) => () => void;
+  /** Name of the takeover that would run now, if any (debug panel). */
+  getTakeoverName: () => string | null;
+  /** Called with every navigation as it starts. */
+  onNavigationStart: (listener: NavigationListener) => () => void;
+  /** While any is open, the whole viewport is inert. */
+  registerViewportModal: () => () => void;
+  isViewportLocked: boolean;
 };
 
 // Helpers
@@ -224,6 +256,10 @@ export const TransitionProvider = ({
   const traverseAtRef = useRef(-Infinity);
   /** Path on top of the stack, for the next navigation's `from`. */
   const topPathRef = useRef(pathname);
+  /** Active takeovers, oldest first. */
+  const takeoversRef = useRef<Takeover[]>([]);
+  /** useNavigationStart listeners. */
+  const listenersRef = useRef(new Set<NavigationListener>());
 
   // Back/Forward detection. Next renders the new page from the Navigation
   // API's "navigate" event, before "popstate", so listen there when the
@@ -266,26 +302,90 @@ export const TransitionProvider = ({
 
     const ctx = createTransitionContext(site, from, pathname, traverse);
 
-    // Reduced motion replaces every transition (checked per navigation, so
-    // changing the setting works without a reload). Otherwise the site's
-    // rules decide.
-    const name = prefersReducedMotion()
-      ? (site.reducedMotion ?? REDUCED_MOTION)
-      : resolveTransition(site, ctx).name;
+    // Who runs it: UI that has taken navigations over (a menu that's open),
+    // else reduced motion's fallback, else the site's rules. Reduced motion
+    // doesn't replace a takeover (it has to close its UI); it gets
+    // `ctx.reducedMotion` and finishes at once.
+    const takeover = takeoversRef.current.at(-1);
+    const name = takeover
+      ? takeover.name
+      : ctx.reducedMotion
+        ? (site.reducedMotion ?? REDUCED_MOTION)
+        : resolveTransition(site, ctx).name;
+    const definition = takeover
+      ? takeover.transition
+      : getTransition(site, name);
+
     const navigation: Navigation = {
       ctx,
       transition: name,
-      order: getTransition(site, name).order ?? "over",
+      definition,
+      order: definition.order ?? "over",
+      isTakeover: Boolean(takeover),
     };
+
+    listenersRef.current.forEach((listener) => listener(navigation));
 
     dispatch({ type: "NAVIGATE", navigation, maxStages });
   }, [pathname, maxStages, site]);
 
   const [screenHost, setScreenHost] = useState<HTMLElement | null>(null);
+  const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+
+  const registerTakeover = useCallback((takeover: Takeover) => {
+    takeoversRef.current = [...takeoversRef.current, takeover];
+    return () => {
+      takeoversRef.current = takeoversRef.current.filter(
+        (item) => item !== takeover,
+      );
+    };
+  }, []);
+
+  const getTakeoverName = useCallback(
+    () => takeoversRef.current.at(-1)?.name ?? null,
+    [],
+  );
+
+  const onNavigationStart = useCallback((listener: NavigationListener) => {
+    listenersRef.current.add(listener);
+    return () => {
+      listenersRef.current.delete(listener);
+    };
+  }, []);
+
+  // Viewport modals: while any is open, every page is inert
+  const [viewportModals, setViewportModals] = useState(0);
+  const registerViewportModal = useCallback(() => {
+    setViewportModals((count) => count + 1);
+    return () => setViewportModals((count) => count - 1);
+  }, []);
 
   const value = useMemo(
-    () => ({ state, dispatch, site, screenHost, setScreenHost }),
-    [state, site, screenHost],
+    () => ({
+      state,
+      dispatch,
+      site,
+      screenHost,
+      setScreenHost,
+      viewport,
+      setViewport,
+      registerTakeover,
+      getTakeoverName,
+      onNavigationStart,
+      registerViewportModal,
+      isViewportLocked: viewportModals > 0,
+    }),
+    [
+      state,
+      site,
+      screenHost,
+      viewport,
+      registerTakeover,
+      getTakeoverName,
+      onNavigationStart,
+      registerViewportModal,
+      viewportModals,
+    ],
   );
 
   return (

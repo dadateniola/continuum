@@ -3,7 +3,6 @@
 import {
   useRef,
   useState,
-  useEffectEvent,
   useMemo,
   useEffect,
   useCallback,
@@ -20,7 +19,9 @@ import type { StageEntry, StageStatus } from "./engine";
 import { cn } from "@/utils/cn";
 import { createPortal } from "react-dom";
 import { useTransitionEngine } from "./engine";
-import { getTransition, prefersReducedMotion } from "./motion";
+import { prefersReducedMotion } from "./motion";
+import { getViewportElements } from "./viewport";
+import { useModalFocus, type ModalOptions } from "./focus";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 
 // Type Definitions
@@ -101,7 +102,7 @@ export const Stage = ({
   children: React.ReactNode;
 }) => {
   const { id, path, status, enteredBy, exitingBy, stale } = entry;
-  const { dispatch, site, screenHost } = useTransitionEngine();
+  const { dispatch, site, screenHost, viewport } = useTransitionEngine();
 
   // Refs
   /** Engine-owned wrapper: transitions never get it, so nothing else animates it. */
@@ -160,10 +161,10 @@ export const Stage = ({
         site.stage.layers?.names ?? [],
       ),
       q: gsap.utils.selector(stage) as Query,
+      viewport: getViewportElements(viewport),
     };
 
-    const pick = (name: string) => getTransition(site, name);
-    const transition = pick(navigation.transition);
+    const transition = navigation.definition;
     const anims: gsap.core.Animation[] = [];
 
     // Contexts are scoped to the stage: selector strings ("h1") passed to
@@ -172,7 +173,11 @@ export const Stage = ({
       const context = gsap.context(() => {
         anims.push(transition.enter(els, navigation.ctx));
       }, stage);
-      enterContextsRef.current.push(context);
+
+      // Reverted once the page is active. Not a takeover's: it moves UI
+      // outside the page (the viewport, a menu), whose "before" state is
+      // the menu-open one, so it leaves everything at rest itself.
+      if (!navigation.isTakeover) enterContextsRef.current.push(context);
 
       // Fires straight away if already complete (zero duration under reduced
       // motion), never if killed. Unlike eventCallback("onComplete"), it
@@ -186,10 +191,7 @@ export const Stage = ({
         // The transition that brought the page in tidies up what its enter
         // left half-done, alongside the new exit.
         if (interrupted && enteredBy) {
-          const cleanup = pick(enteredBy.transition).interrupt?.(
-            els,
-            enteredBy.ctx,
-          );
+          const cleanup = enteredBy.definition.interrupt?.(els, enteredBy.ctx);
           if (cleanup) anims.push(cleanup);
         }
 
@@ -215,7 +217,7 @@ export const Stage = ({
     return () => {
       anims.forEach((anim) => anim.kill());
     };
-  }, [status, id, navigation, enteredBy, site, dispatch]);
+  }, [status, id, navigation, enteredBy, site, viewport, dispatch]);
 
   // Stale: an older page left behind by a newer navigation. Fade it out so it
   // can't show through transitions that don't cover the screen (the slider's
@@ -423,9 +425,6 @@ export const StagePortal = ({ children }: { children: React.ReactNode }) => {
   return portal ? createPortal(children, portal) : null;
 };
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 /**
  * Modal behaviour for something in `<StagePortal>`. While `isOpen`:
  * - the page's content is inert (no clicks, no focus) and doesn't scroll;
@@ -433,7 +432,8 @@ const FOCUSABLE =
  *   stay inside it, even past the edges of the page (navbar, etc.);
  * - Escape calls `onClose`.
  * When the last modal closes, focus returns to what had it before.
- * Several modals can be open at once.
+ * Several modals can be open at once. For UI outside the pages (app shell
+ * menus and sheets), use `useViewportModal`.
  *
  * @example
  * const ref = useRef<HTMLDivElement>(null);
@@ -441,66 +441,16 @@ const FOCUSABLE =
  */
 export const useStageModal = (
   isOpen: boolean,
-  {
-    ref,
-    onClose,
-  }: {
-    ref?: React.RefObject<HTMLElement | null>;
-    onClose?: () => void;
-  } = {},
+  { ref, onClose }: ModalOptions = {},
 ) => {
   const { registerModal } = useStage();
-
-  // Latest onClose without re-running the effect on every render
-  const close = useEffectEvent(() => onClose?.());
 
   // Lock the page while open
   useEffect(() => {
     if (isOpen) return registerModal();
   }, [isOpen, registerModal]);
 
-  // Focus in, trap Tab, Escape to close
-  useEffect(() => {
-    const modal = ref?.current;
-    if (!isOpen || !modal) return;
-
-    const focusables = () =>
-      Array.from(modal.querySelectorAll<HTMLElement>(FOCUSABLE));
-
-    (focusables()[0] ?? modal).focus();
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        close();
-        return;
-      }
-      if (event.key !== "Tab") return;
-
-      const items = focusables();
-      if (items.length === 0) {
-        event.preventDefault();
-        return;
-      }
-
-      const first = items[0];
-      const last = items[items.length - 1];
-      const inside = modal.contains(document.activeElement);
-
-      if (event.shiftKey && (document.activeElement === first || !inside)) {
-        event.preventDefault();
-        last.focus();
-      } else if (
-        !event.shiftKey &&
-        (document.activeElement === last || !inside)
-      ) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, ref]);
+  useModalFocus(isOpen, { ref, onClose });
 };
 
 /**

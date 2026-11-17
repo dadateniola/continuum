@@ -92,6 +92,9 @@ export const createTransitionContext = (
     to: toPage,
     direction: pageIndex(site, toPage) >= pageIndex(site, fromPage) ? 1 : -1,
     traverse,
+    reducedMotion:
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
 };
 

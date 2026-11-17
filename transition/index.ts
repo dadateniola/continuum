@@ -8,6 +8,12 @@
 export { Stages } from "./stages";
 export { useStage, useStageGSAP, StagePortal, useStageModal } from "./stage";
 export { Presence } from "./presence";
+export {
+  useViewport,
+  useViewportModal,
+  useNavigationStart,
+  useNavigationTakeover,
+} from "./viewport";
 export { prefersReducedMotion } from "./motion";
 export {
   ScreenLayerHost,
@@ -34,6 +40,7 @@ export type {
   RouteDefinition,
   TransitionOrder,
   ExitContext,
+  ViewportElements,
   TransitionContext,
   RouteComponentProps,
   GroupDefinition,

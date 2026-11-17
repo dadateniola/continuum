@@ -30,6 +30,28 @@ export type StageConfig<N extends string = string> = {
    * Removed with their page. Needs `<ScreenLayerHost />` in the app shell.
    */
   ScreenLayers?: ComponentType;
+  /**
+   * The viewport: the one fixed box all stages sit in. Moving it moves every
+   * page at once (entering, leaving, their portals), on top of whatever their
+   * own transitions do. Menus and sheets animate it through `useViewport()`;
+   * transitions get it as `els.viewport`.
+   */
+  viewport?: {
+    /** Classes for the viewport element (it's `fixed inset-0` already). */
+    className?: string;
+    /**
+     * Rendered inside the viewport, above every stage: the site's own UI for
+     * effects on all pages at once (a dimming overlay, panels a menu clips).
+     * Mark roots with `{...layer("name")}`; they're `viewport.layers.<name>`.
+     */
+    Layers?: ComponentType;
+  };
+};
+
+/** The viewport and its layers (only those the site renders). */
+export type ViewportElements = {
+  element: HTMLDivElement;
+  layers: Partial<Record<string, HTMLElement>>;
 };
 
 export type StageElements<N extends string = string> = {
@@ -37,6 +59,12 @@ export type StageElements<N extends string = string> = {
   scroller: HTMLDivElement;
   content: HTMLDivElement;
   layers: Record<N, HTMLElement>;
+  /**
+   * The box every stage sits in, and its layers. Animate it to move all
+   * pages at once; transitions that do should leave it at rest (a takeover
+   * clears its own styles, see `useNavigationTakeover`).
+   */
+  viewport: ViewportElements;
   /**
    * Selector scoped to this stage, layers included: `q(".title")` never hits
    * other stages. (Pages' `useStage().q` searches only the page content.)
@@ -70,6 +98,12 @@ export type TransitionContext<T extends string = string> = {
   direction: 1 | -1;
   /** True for Back/Forward (browser history), false for links and router.push. */
   traverse: boolean;
+  /**
+   * The visitor prefers reduced motion. Normal transitions never see `true`
+   * (the engine swaps them for the reduced-motion one); takeovers do, and
+   * should finish at once.
+   */
+  reducedMotion: boolean;
 };
 
 export type TransitionOrder = "over" | "under";

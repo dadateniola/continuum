@@ -42,7 +42,12 @@ const groupLabel = (id?: string) =>
 
 // Helpers
 /** What happens if the user follows `href` from `pathname`. */
-const describeLink = (href: string, pathname: string, site: SiteConfig) => {
+const describeLink = (
+  href: string,
+  pathname: string,
+  site: SiteConfig,
+  getTakeoverName: () => string | null,
+) => {
   const url = new URL(href, window.location.href);
 
   if (url.origin !== window.location.origin) {
@@ -63,8 +68,13 @@ const describeLink = (href: string, pathname: string, site: SiteConfig) => {
   let name = "random";
   let source = "mix";
 
-  // Reduced motion replaces every transition, debug override included
-  if (prefersReducedMotion()) {
+  // A takeover (an open menu) runs every navigation, then reduced motion
+  // replaces every transition, debug override included
+  const takeover = getTakeoverName();
+  if (takeover) {
+    name = takeover;
+    source = "takeover";
+  } else if (prefersReducedMotion()) {
     name = site.reducedMotion ?? REDUCED_MOTION;
     source = "reduced motion";
   } else if (choice !== MIX) {
@@ -112,7 +122,7 @@ export const DebugPanel = () => (ENABLED ? <Panel /> : null);
 const Panel = () => {
   const router = useRouter();
   const pathname = usePathname();
-  const { state, site } = useTransitionEngine();
+  const { state, site, getTakeoverName } = useTransitionEngine();
 
   const forced = useSyncExternalStore(
     debugStore.subscribe,
@@ -163,7 +173,7 @@ const Panel = () => {
   }, [site.routes, pathname, router, spamInterval]);
 
   const preview = hoveredHref
-    ? describeLink(hoveredHref, pathname, site)
+    ? describeLink(hoveredHref, pathname, site, getTakeoverName)
     : null;
   const current = matchRoute(site.routes, pathname)?.route;
 

@@ -6,6 +6,7 @@ import { memo, createElement } from "react";
 import type { SiteConfig } from "./types";
 
 // Imports
+import { cn } from "@/utils/cn";
 import { Stage } from "./stage";
 import { matchRoute } from "./routing";
 import { newestEntry, useTransitionEngine } from "./engine";
@@ -26,15 +27,32 @@ const RouteContent = memo(function RouteContent({
     : createElement(site.notFound);
 });
 
-export const Stages = () => {
-  const { state, site } = useTransitionEngine();
+/**
+ * The viewport (one fixed box every page sits in) with the stages inside it,
+ * plus the site's viewport layers above them. Inert while a viewport modal
+ * (an app-shell menu or sheet) is open.
+ */
+export const Stages = ({ className }: { className?: string }) => {
+  const { state, site, setViewport, isViewportLocked } = useTransitionEngine();
   const newestId = newestEntry(state.entries)?.id;
+  const viewport = site.stage.viewport;
 
-  // Bottom → top: DOM order is stacking order. The newest page is on top,
-  // unless its transition put it underneath ("under").
-  return state.entries.map((entry) => (
-    <Stage key={entry.id} entry={entry} isTop={entry.id === newestId}>
-      <RouteContent path={entry.path} site={site} />
-    </Stage>
-  ));
+  return (
+    <div
+      ref={setViewport}
+      data-viewport
+      inert={isViewportLocked || undefined}
+      className={cn("fixed inset-0 isolate", viewport?.className, className)}
+    >
+      {/* Bottom → top: DOM order is stacking order. The newest page is on
+          top, unless its transition put it underneath ("under"). */}
+      {state.entries.map((entry) => (
+        <Stage key={entry.id} entry={entry} isTop={entry.id === newestId}>
+          <RouteContent path={entry.path} site={site} />
+        </Stage>
+      ))}
+
+      {viewport?.Layers && createElement(viewport.Layers)}
+    </div>
+  );
 };
