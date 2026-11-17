@@ -2,6 +2,9 @@
 // ground colour, counter and title, plus links to move around its site.
 // Delete once every page is built.
 
+// Types
+import type { ReactNode } from "react";
+
 // Imports
 import Link from "next/link";
 import { cn } from "@/utils/cn";
@@ -14,6 +17,8 @@ type PagePlaceholderProps = {
   titleClassName?: string;
   labelClassName?: string;
   links?: { href: string; label: string; title?: string }[];
+  /** Extra content under the links (test UI). */
+  children?: ReactNode;
 };
 
 export const PagePlaceholder = ({
@@ -23,6 +28,7 @@ export const PagePlaceholder = ({
   titleClassName,
   labelClassName,
   links = [],
+  children,
 }: PagePlaceholderProps) => {
   return (
     <section
@@ -49,6 +55,8 @@ export const PagePlaceholder = ({
           ))}
         </nav>
       )}
+
+      {children}
     </section>
   );
 };

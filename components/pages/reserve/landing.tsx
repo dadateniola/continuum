@@ -1,4 +1,5 @@
 // Imports
+import { FloatingButtonTest } from "@/components/demo/portal-tests";
 import { PagePlaceholder } from "@/components/ui/page-placeholder";
 
 const ReserveLanding = () => (
@@ -12,7 +13,10 @@ const ReserveLanding = () => (
       { href: "/reserve/collection", label: "Collection" },
       { href: "/reserve/journal/the-night-the-river-rose", label: "Journal" },
     ]}
-  />
+  >
+    {/* Portal test: page-owned floating button */}
+    <FloatingButtonTest />
+  </PagePlaceholder>
 );
 
 export default ReserveLanding;

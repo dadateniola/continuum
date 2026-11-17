@@ -2,6 +2,8 @@
 
 import {
   useRef,
+  useState,
+  useEffectEvent,
   useMemo,
   useEffect,
   useCallback,
@@ -32,6 +34,17 @@ type StageApi = {
    * that's still leaving.
    */
   isTop: boolean;
+  /**
+   * This page's portal slot (null until mounted): above the content, below
+   * the layers, inside the stage. `<StagePortal>` renders into it.
+   */
+  portal: HTMLElement | null;
+  /**
+   * Marks a modal as open until the returned function is called: while any
+   * is open, the page content is inert and doesn't scroll. Use
+   * `useStageModal(isOpen)` rather than calling it directly.
+   */
+  registerModal: () => () => void;
   stageRef: React.RefObject<HTMLDivElement | null>;
   scrollerRef: React.RefObject<HTMLDivElement | null>;
   contentRef: React.RefObject<HTMLDivElement | null>;
@@ -242,6 +255,42 @@ export const Stage = ({
     target.focus({ preventScroll: true });
   }, [status, enteredBy]);
 
+  // Portal slot (state: StagePortal re-renders into it once it exists)
+  const [portal, setPortal] = useState<HTMLDivElement | null>(null);
+
+  // Open modals: while any is open, the content is inert and doesn't scroll
+  const [openModals, setOpenModals] = useState(0);
+  /** What had focus before the first modal opened; gets it back after. */
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+
+  /** Same count, readable at once (state updaters must stay pure). */
+  const openModalsRef = useRef(0);
+
+  const registerModal = useCallback(() => {
+    if (
+      openModalsRef.current === 0 &&
+      document.activeElement instanceof HTMLElement
+    ) {
+      restoreFocusRef.current = document.activeElement;
+    }
+    openModalsRef.current += 1;
+    setOpenModals((count) => count + 1);
+
+    return () => {
+      openModalsRef.current -= 1;
+      setOpenModals((count) => count - 1);
+    };
+  }, []);
+  const isLocked = openModals > 0;
+
+  // Last modal closed: once the content is no longer inert (it can't take
+  // focus before), return focus to what opened it. Not if the page is leaving.
+  useEffect(() => {
+    if (isLocked || !restoreFocusRef.current) return;
+    if (status !== "exiting") restoreFocusRef.current.focus();
+    restoreFocusRef.current = null;
+  }, [isLocked, status]);
+
   // Reads the ref only when called (in effects / handlers), never during render.
   const q = useCallback<Query>(
     (selector) =>
@@ -252,8 +301,19 @@ export const Stage = ({
   );
 
   const api = useMemo<StageApi>(
-    () => ({ id, path, status, isTop, stageRef, scrollerRef, contentRef, q }),
-    [id, path, status, isTop, q],
+    () => ({
+      id,
+      path,
+      status,
+      isTop,
+      portal,
+      registerModal,
+      stageRef,
+      scrollerRef,
+      contentRef,
+      q,
+    }),
+    [id, path, status, isTop, portal, registerModal, q],
   );
 
   const isExiting = status === "exiting";
@@ -283,11 +343,17 @@ export const Stage = ({
             site.stage.className,
           )}
         >
-          {/* Scroller: each page scrolls on its own; the document never does */}
+          {/* Scroller: each page scrolls on its own; the document never does.
+              Isolated, so z-indexes in the content can't rise above the
+              portal slot. Inert and still while a modal is open. */}
           <div
             ref={scrollerRef}
             data-scroller
-            className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain"
+            inert={isLocked || undefined}
+            className={cn(
+              "absolute inset-0 isolate overflow-x-hidden overscroll-contain",
+              isLocked ? "overflow-y-hidden" : "overflow-y-auto",
+            )}
           >
             {/* Content: the page itself */}
             <div
@@ -297,6 +363,17 @@ export const Stage = ({
               {children}
             </div>
           </div>
+
+          {/* Portal slot: the page's own modals, sheets, floating buttons
+              (<StagePortal>). Above the content, below the layers (so an
+              overlay dims them; z-index can change that), and inside the
+              stage, so they move with every transition. Click-through,
+              except for its children. */}
+          <div
+            ref={setPortal}
+            data-stage-portal
+            className="absolute inset-0 pointer-events-none *:pointer-events-auto"
+          />
 
           {/* Layers from site/stage.tsx, as siblings of the scroller */}
           {site.stage.Layers && createElement(site.stage.Layers)}
@@ -328,6 +405,104 @@ export const useStage = () => {
   const context = useContext(StageContext);
   if (!context) throw new Error("useStage must be used inside a Stage");
   return context;
+};
+
+/**
+ * Renders a page's own modals, sheets and floating buttons into its portal
+ * slot: above the page content (whatever z-index the content uses), below
+ * the stage layers, and inside the stage, so it moves, clips and dims with
+ * every transition. Position children with `absolute` (the slot fills the
+ * stage, which fills the screen). UI that must stay put across pages
+ * belongs in the app shell instead.
+ *
+ * @example
+ * <StagePortal>
+ *   <div role="dialog" aria-modal="true" className="absolute inset-0">…</div>
+ * </StagePortal>
+ */
+export const StagePortal = ({ children }: { children: React.ReactNode }) => {
+  const { portal } = useStage();
+  return portal ? createPortal(children, portal) : null;
+};
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Modal behaviour for something in `<StagePortal>`. While `isOpen`:
+ * - the page's content is inert (no clicks, no focus) and doesn't scroll;
+ * - focus moves into `ref` (its first focusable element) and Tab / Shift+Tab
+ *   stay inside it, even past the edges of the page (navbar, etc.);
+ * - Escape calls `onClose`.
+ * When the last modal closes, focus returns to what had it before.
+ * Several modals can be open at once.
+ *
+ * @example
+ * const ref = useRef<HTMLDivElement>(null);
+ * useStageModal(isOpen, { ref, onClose: () => setIsOpen(false) });
+ */
+export const useStageModal = (
+  isOpen: boolean,
+  {
+    ref,
+    onClose,
+  }: {
+    ref?: React.RefObject<HTMLElement | null>;
+    onClose?: () => void;
+  } = {},
+) => {
+  const { registerModal } = useStage();
+
+  // Latest onClose without re-running the effect on every render
+  const close = useEffectEvent(() => onClose?.());
+
+  // Lock the page while open
+  useEffect(() => {
+    if (isOpen) return registerModal();
+  }, [isOpen, registerModal]);
+
+  // Focus in, trap Tab, Escape to close
+  useEffect(() => {
+    const modal = ref?.current;
+    if (!isOpen || !modal) return;
+
+    const focusables = () =>
+      Array.from(modal.querySelectorAll<HTMLElement>(FOCUSABLE));
+
+    (focusables()[0] ?? modal).focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        close();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const items = focusables();
+      if (items.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = modal.contains(document.activeElement);
+
+      if (event.shiftKey && (document.activeElement === first || !inside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last || !inside)
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, ref]);
 };
 
 /**

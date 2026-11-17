@@ -1,4 +1,5 @@
 // Imports
+import { SheetTest } from "@/components/demo/portal-tests";
 import { PagePlaceholder } from "@/components/ui/page-placeholder";
 
 const GlasshouseEnquire = () => (
@@ -12,7 +13,10 @@ const GlasshouseEnquire = () => (
       { href: "/glasshouse", label: "Home" },
       { href: "/glasshouse/collection", label: "Collection" },
     ]}
-  />
+  >
+    {/* Portal test: sheet with a link inside */}
+    <SheetTest />
+  </PagePlaceholder>
 );
 
 export default GlasshouseEnquire;

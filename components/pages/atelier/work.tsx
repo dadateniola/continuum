@@ -1,5 +1,6 @@
 // Imports
 import { PROJECTS } from "./data";
+import { LightboxTest } from "@/components/demo/portal-tests";
 import { PagePlaceholder } from "@/components/ui/page-placeholder";
 
 const AtelierWork = () => (
@@ -18,7 +19,10 @@ const AtelierWork = () => (
         title,
       })),
     ]}
-  />
+  >
+    {/* Portal test: lightbox with a link inside */}
+    <LightboxTest {...PROJECTS[1]} />
+  </PagePlaceholder>
 );
 
 export default AtelierWork;

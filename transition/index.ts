@@ -6,7 +6,8 @@
 // importing it on the server would pull them in.
 
 export { Stages } from "./stages";
-export { useStage, useStageGSAP } from "./stage";
+export { useStage, useStageGSAP, StagePortal, useStageModal } from "./stage";
+export { Presence } from "./presence";
 export {
   ScreenLayerHost,
   TransitionProvider,
