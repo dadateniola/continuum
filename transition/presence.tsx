@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 // Imports
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "@/lib/gsap";
+import { prefersReducedMotion } from "./motion";
 
 type PresenceProps = {
   /** Whether the content should be shown. */
@@ -29,7 +30,8 @@ const fade = (element: HTMLElement) =>
 /**
  * Keeps its content mounted until its closing animation has finished, so
  * modals, sheets and toasts animate out as well as in. Animates the
- * content's single root element.
+ * content's single root element. Under reduced motion it opens and closes
+ * instantly.
  *
  * @example
  * <Presence
@@ -57,8 +59,10 @@ export const Presence = ({
   // Reads the latest `animation` prop without rebuilding on every render
   const build = useEffectEvent((element: HTMLElement) => animation(element));
 
-  // Mount as soon as it should show (unmounting waits for the animation)
+  // Mount as soon as it should show (unmounting waits for the animation,
+  // except under reduced motion, where there's nothing to wait for)
   if (show && !isMounted) setIsMounted(true);
+  if (!show && isMounted && prefersReducedMotion()) setIsMounted(false);
 
   // Build the animation once the content exists; undo it all when it unmounts
   useLayoutEffect(() => {
@@ -75,10 +79,16 @@ export const Presence = ({
     };
   }, [isMounted]);
 
-  // Play forward to open, backward to close; unmount once fully closed
+  // Play forward to open, backward to close; unmount once fully closed.
+  // Reduced motion: open at once (closing at once happens during render).
   useLayoutEffect(() => {
     const anim = animRef.current;
     if (!anim) return;
+
+    if (prefersReducedMotion()) {
+      anim.progress(1);
+      return;
+    }
 
     if (show) {
       anim.eventCallback("onReverseComplete", null).play();

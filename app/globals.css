@@ -63,3 +63,20 @@
     outline: none;
   }
 }
+
+/* Reduced motion: CSS transitions are switched off and keyframe animations
+   finish at once. (Page transitions and Presence handle it in the engine.)
+   Transitions get 0s, not the common 0.01ms: any non-zero duration turns
+   every style change into a transition (transition-property defaults to
+   all), including each frame GSAP writes, which then paints a frame late. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

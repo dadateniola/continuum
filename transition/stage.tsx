@@ -20,6 +20,7 @@ import type { StageEntry, StageStatus } from "./engine";
 import { cn } from "@/utils/cn";
 import { createPortal } from "react-dom";
 import { useTransitionEngine } from "./engine";
+import { getTransition, prefersReducedMotion } from "./motion";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 
 // Type Definitions
@@ -161,8 +162,7 @@ export const Stage = ({
       q: gsap.utils.selector(stage) as Query,
     };
 
-    const pick = (name: string) =>
-      site.transitions[name] ?? site.transitions[site.defaultTransition];
+    const pick = (name: string) => getTransition(site, name);
     const transition = pick(navigation.transition);
     const anims: gsap.core.Animation[] = [];
 
@@ -227,9 +227,7 @@ export const Stage = ({
     const targets = [frameRef.current, screenRef.current].filter(Boolean);
     const fade = gsap.to(targets, {
       autoAlpha: 0,
-      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? 0
-        : 0.3,
+      duration: prefersReducedMotion() ? 0 : 0.3,
       ease: "power1.out",
     });
 

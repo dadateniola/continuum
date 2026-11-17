@@ -18,6 +18,7 @@ import type { SiteConfig, TransitionOrder, TransitionContext } from "./types";
 // Imports
 import { cn } from "@/utils/cn";
 import { createTransitionContext, resolveTransition } from "./routing";
+import { REDUCED_MOTION, getTransition, prefersReducedMotion } from "./motion";
 
 // Type Definitions
 export type StageStatus = "entering" | "active" | "exiting";
@@ -264,11 +265,17 @@ export const TransitionProvider = ({
     topPathRef.current = pathname;
 
     const ctx = createTransitionContext(site, from, pathname, traverse);
-    const { name, transition } = resolveTransition(site, ctx);
+
+    // Reduced motion replaces every transition (checked per navigation, so
+    // changing the setting works without a reload). Otherwise the site's
+    // rules decide.
+    const name = prefersReducedMotion()
+      ? (site.reducedMotion ?? REDUCED_MOTION)
+      : resolveTransition(site, ctx).name;
     const navigation: Navigation = {
       ctx,
       transition: name,
-      order: transition.order ?? "over",
+      order: getTransition(site, name).order ?? "over",
     };
 
     dispatch({ type: "NAVIGATE", navigation, maxStages });

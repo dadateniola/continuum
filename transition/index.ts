@@ -8,6 +8,7 @@
 export { Stages } from "./stages";
 export { useStage, useStageGSAP, StagePortal, useStageModal } from "./stage";
 export { Presence } from "./presence";
+export { prefersReducedMotion } from "./motion";
 export {
   ScreenLayerHost,
   TransitionProvider,

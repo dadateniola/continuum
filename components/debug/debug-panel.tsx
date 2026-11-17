@@ -17,6 +17,7 @@ import type { DebugChoice } from "@/site/debug";
 import { cn } from "@/utils/cn";
 import { GROUPS } from "@/site/routes";
 import { MIX, debugStore } from "@/site/debug";
+import { REDUCED_MOTION, prefersReducedMotion } from "@/transition/motion";
 import { useTransitionEngine } from "@/transition";
 import { TRANSITION_NAMES } from "@/site/transitions";
 import {
@@ -62,7 +63,11 @@ const describeLink = (href: string, pathname: string, site: SiteConfig) => {
   let name = "random";
   let source = "mix";
 
-  if (choice !== MIX) {
+  // Reduced motion replaces every transition, debug override included
+  if (prefersReducedMotion()) {
+    name = site.reducedMotion ?? REDUCED_MOTION;
+    source = "reduced motion";
+  } else if (choice !== MIX) {
     name = resolveTransition(site, ctx).name;
     const rule = site.resolveTransition?.(ctx);
 

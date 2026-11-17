@@ -182,6 +182,11 @@ export type SiteConfig<N extends string = string, T extends string = string> = {
   transitions: Record<T, PageTransition<N>>;
   defaultTransition: NoInfer<T>;
   /**
+   * Used instead of every transition when the visitor prefers reduced
+   * motion. Default: the engine's built-in crossfade (0.25s, nothing moves).
+   */
+  reducedMotion?: NoInfer<T>;
+  /**
    * Optional: pick a transition for a (from, to) pair. Return undefined to fall
    * back to the destination route's `transition`, then `defaultTransition`.
    */

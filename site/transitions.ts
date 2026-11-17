@@ -29,9 +29,6 @@ import { gsap } from "@/lib/gsap";
 import { defineTransitions } from "@/transition";
 
 // Helpers
-const seconds = (s: number) =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : s;
-
 // Last pointer-down, so radial effects can start where the user clicked.
 let lastPointer: { x: number; y: number; time: number } | null = null;
 
@@ -65,7 +62,7 @@ const clickPoint = ({ traverse }: TransitionContext) =>
  * leaves; a page that had fully entered is already there, so nothing moves.
  */
 /** Timing for interrupts finishing what an enter left half-done. */
-const tidy = () => ({ duration: seconds(0.6), ease: "power2.out" });
+const tidy = () => ({ duration: 0.6, ease: "power2.out" });
 
 const settle = (overrides: gsap.TweenVars = {}): gsap.TweenVars => ({
   xPercent: 0,
@@ -83,11 +80,11 @@ export const transitions = defineTransitions(stage, {
       gsap.fromTo(
         stage,
         { yPercent: 100 },
-        { yPercent: 0, duration: seconds(1), ease: "expo.inOut" },
+        { yPercent: 0, duration: 1, ease: "expo.inOut" },
       ),
     exit: ({ stage, layers }) =>
       gsap
-        .timeline({ defaults: { duration: seconds(1), ease: "expo.inOut" } })
+        .timeline({ defaults: { duration: 1, ease: "expo.inOut" } })
         .to(stage, settle({ scale: 0.9 }), 0)
         .to(layers.overlay, { opacity: 0.6 }, 0),
   },
@@ -101,11 +98,11 @@ export const transitions = defineTransitions(stage, {
       gsap.fromTo(
         stage,
         { yPercent: 100 },
-        { yPercent: 0, duration: seconds(1.1), ease: "expo.inOut" },
+        { yPercent: 0, duration: 1.1, ease: "expo.inOut" },
       ),
     exit: ({ stage, scroller, layers }) =>
       gsap
-        .timeline({ defaults: { duration: seconds(1.1), ease: "expo.inOut" } })
+        .timeline({ defaults: { duration: 1.1, ease: "expo.inOut" } })
         .to(stage, settle(), 0)
         .to(scroller, { yPercent: -25 }, 0)
         .to(layers.overlay, { opacity: 0.6 }, 0),
@@ -118,11 +115,11 @@ export const transitions = defineTransitions(stage, {
       gsap.fromTo(
         stage,
         { yPercent: 100 },
-        { yPercent: 0, duration: seconds(1), ease: "expo.inOut" },
+        { yPercent: 0, duration: 1, ease: "expo.inOut" },
       ),
     exit: ({ stage, layers }) =>
       gsap
-        .timeline({ defaults: { duration: seconds(1), ease: "expo.inOut" } })
+        .timeline({ defaults: { duration: 1, ease: "expo.inOut" } })
         .to(stage, settle({ yPercent: -100 }), 0)
         .to(layers.overlay, { opacity: 0.4 }, 0),
   },
@@ -136,7 +133,7 @@ export const transitions = defineTransitions(stage, {
         { clipPath: "inset(50% 0% 50% 0%)" },
         {
           clipPath: "inset(0% 0% 0% 0%)",
-          duration: seconds(1),
+          duration: 1,
           ease: "expo.inOut",
         },
       ),
@@ -146,7 +143,7 @@ export const transitions = defineTransitions(stage, {
     // Nothing moves for a page that had fully entered; settle() only puts a
     // half-entered page back in place while it's covered.
     exit: ({ stage }) =>
-      gsap.to(stage, settle({ duration: seconds(1), ease: "expo.inOut" })),
+      gsap.to(stage, settle({ duration: 1, ease: "expo.inOut" })),
   },
 
   // The new page grows from a circle where the user clicked (screen centre
@@ -165,7 +162,7 @@ export const transitions = defineTransitions(stage, {
         { clipPath: `circle(0px at ${x}px ${y}px)` },
         {
           clipPath: `circle(${radius}px at ${x}px ${y}px)`,
-          duration: seconds(1.1),
+          duration: 1.1,
           ease: "power3.inOut",
         },
       );
@@ -191,7 +188,7 @@ export const transitions = defineTransitions(stage, {
     exit: ({ stage, layers }) =>
       gsap
         .timeline({
-          defaults: { duration: seconds(1.1), ease: "power3.inOut" },
+          defaults: { duration: 1.1, ease: "power3.inOut" },
         })
         .to(stage, settle({ scale: 1.1 }), 0)
         .to(layers.overlay, { opacity: 0.5 }, 0),
@@ -208,9 +205,9 @@ export const transitions = defineTransitions(stage, {
     order: "under",
     enter: ({ stage, layers }) =>
       gsap
-        .timeline({ defaults: { duration: seconds(1), ease: "power3.out" } })
-        .fromTo(stage, { scale: 0.92 }, { scale: 1 }, seconds(0.2))
-        .fromTo(layers.overlay, { opacity: 0.6 }, { opacity: 0 }, seconds(0.2)),
+        .timeline({ defaults: { duration: 1, ease: "power3.out" } })
+        .fromTo(stage, { scale: 0.92 }, { scale: 1 }, 0.2)
+        .fromTo(layers.overlay, { opacity: 0.6 }, { opacity: 0 }, 0.2),
     // Cut off while still dimmed: lift the overlay. (An exit that dims it
     // again wins: it's created after, so it renders last each frame.)
     interrupt: ({ layers }) =>
@@ -224,7 +221,7 @@ export const transitions = defineTransitions(stage, {
           settle({
             xPercent: 120,
             rotate: 8,
-            duration: seconds(0.9),
+            duration: 0.9,
             ease: "power2.in",
           }),
         ),
@@ -239,7 +236,7 @@ export const transitions = defineTransitions(stage, {
       gsap.fromTo(
         stage,
         { scale: 1.1 },
-        { scale: 1, duration: seconds(1.1), ease: "power3.inOut" },
+        { scale: 1, duration: 1.1, ease: "power3.inOut" },
       ),
     exit: ({ stage }, ctx) => {
       const { x, y } = clickPoint(ctx);
@@ -252,7 +249,7 @@ export const transitions = defineTransitions(stage, {
 
       return gsap
         .timeline({
-          defaults: { duration: seconds(1.1), ease: "power3.inOut" },
+          defaults: { duration: 1.1, ease: "power3.inOut" },
         })
         .set(stage, { "--hole": "0px", maskImage: hole, WebkitMaskImage: hole })
         .to(stage, settle(), 0)
@@ -272,13 +269,13 @@ export const transitions = defineTransitions(stage, {
           yPercent: 0,
           rotate: 0,
           scale: 1,
-          duration: seconds(1.2),
+          duration: 1.2,
           ease: "expo.inOut",
         },
       ),
     exit: ({ stage, scroller }) =>
       gsap
-        .timeline({ defaults: { duration: seconds(1.2), ease: "expo.inOut" } })
+        .timeline({ defaults: { duration: 1.2, ease: "expo.inOut" } })
         // Start from the clip a split / tilt left behind, else full screen
         // (GSAP can't blend a circle into an inset). overwrite: take the clip
         // over from an interrupt that's still opening it.
@@ -319,27 +316,27 @@ export const transitions = defineTransitions(stage, {
           .fromTo(
             panels,
             { yPercent: 100 },
-            { yPercent: 0, duration: seconds(0.8), stagger: seconds(0.12) },
+            { yPercent: 0, duration: 0.8, stagger: 0.12 },
           )
           // Covered: swap the page in underneath.
           .set(stage, { autoAlpha: 1 })
           .fromTo(
             q("[data-curtain-line]"),
             { yPercent: 110 },
-            { yPercent: 0, duration: seconds(0.6), ease: "expo.out" },
+            { yPercent: 0, duration: 0.6, ease: "expo.out" },
             "-=0.1",
           )
           .to(q("[data-curtain-line]"), {
             yPercent: -110,
-            duration: seconds(0.45),
+            duration: 0.45,
             ease: "expo.in",
-            delay: seconds(0.3),
+            delay: 0.3,
           })
           // Last in, first out.
           .to([...panels].reverse(), {
             yPercent: -100,
-            duration: seconds(0.8),
-            stagger: seconds(0.12),
+            duration: 0.8,
+            stagger: 0.12,
           })
       );
     },
@@ -353,13 +350,13 @@ export const transitions = defineTransitions(stage, {
         .to(q("[data-curtain-line]"), { yPercent: -110 }, 0)
         .to(
           [...q("[data-curtain-panel]")].reverse(),
-          { yPercent: -100, stagger: seconds(0.08) },
+          { yPercent: -100, stagger: 0.08 },
           0,
         );
     },
     // The old page just waits to be covered (and removed).
     exit: ({ stage }) =>
-      gsap.to(stage, settle({ duration: seconds(0.6), ease: "power2.out" })),
+      gsap.to(stage, settle({ duration: 0.6, ease: "power2.out" })),
   },
 
   // Family 4 — in sync: both pages move as one ------------------------------
@@ -376,27 +373,19 @@ export const transitions = defineTransitions(stage, {
         .fromTo(
           stage,
           { xPercent: 110 * d, scale: 0.8 },
-          { xPercent: 0, duration: seconds(0.7) },
-          seconds(0.35),
+          { xPercent: 0, duration: 0.7 },
+          0.35,
         )
-        .to(stage, { scale: 1, duration: seconds(0.4) }, seconds(1));
+        .to(stage, { scale: 1, duration: 0.4 }, 1);
     },
     exit: ({ stage, layers }, ctx) => {
       const d = ctx.direction;
 
       return gsap
         .timeline({ defaults: { ease: "power3.inOut" } })
-        .to(stage, settle({ scale: 0.8, duration: seconds(0.4) }), 0)
-        .to(
-          stage,
-          { xPercent: -110 * d, duration: seconds(0.7) },
-          seconds(0.35),
-        )
-        .to(
-          layers.overlay,
-          { opacity: 0.3, duration: seconds(0.7) },
-          seconds(0.35),
-        );
+        .to(stage, settle({ scale: 0.8, duration: 0.4 }), 0)
+        .to(stage, { xPercent: -110 * d, duration: 0.7 }, 0.35)
+        .to(layers.overlay, { opacity: 0.3, duration: 0.7 }, 0.35);
     },
   },
 });

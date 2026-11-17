@@ -13,6 +13,9 @@ export const site = defineSite({
   transitions,
   notFound: NotFound,
   defaultTransition: "slide",
+  // Visitors who prefer reduced motion get the engine's crossfade instead of
+  // every transition. Name one of yours here to use it instead.
+  // reducedMotion: "slide",
 
   // Picks a transition for a navigation before the destination route's
   // `transition`. Gets the same context as transitions: `from` / `to` (path,
