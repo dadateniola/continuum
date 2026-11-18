@@ -273,7 +273,8 @@ export const Stage = ({
     }
 
     if (status === "active") {
-      reveal();
+      // First load starts active: its reveal waits for the intro gate
+      if (enteredBy !== null) reveal();
 
       // Undo every inline style enter set (stage, layers, their children…),
       // handing the page back to its CSS. Newest first: in Strict Mode enter
