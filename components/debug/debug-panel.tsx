@@ -116,6 +116,34 @@ const formatNavigation = (navigation: Navigation | null) => {
   return `${transition} ${ctx.direction === 1 ? "→" : "←"}${order === "under" ? " · under" : ""}${ctx.traverse ? " (history)" : ""}`;
 };
 
+type NavigationLike = EventTarget & { canGoBack?: boolean };
+
+const getNavigation = () =>
+  (window as { navigation?: NavigationLike }).navigation;
+
+/**
+ * Whether Back stays on this site. The Navigation API only lists this
+ * origin's entries, so `canGoBack` is false on the first page of the site.
+ * Browsers without it get no Back button (it could leave the site).
+ */
+const useCanGoBackInSite = () =>
+  useSyncExternalStore(
+    (onChange) => {
+      // Next writes history inside a useInsertionEffect, which fires this
+      // event synchronously; React forbids updates there, so defer.
+      const nav = getNavigation();
+      let active = true;
+      const notify = () => queueMicrotask(() => active && onChange());
+      nav?.addEventListener("currententrychange", notify);
+      return () => {
+        active = false;
+        nav?.removeEventListener("currententrychange", notify);
+      };
+    },
+    () => getNavigation()?.canGoBack ?? false,
+    () => false,
+  );
+
 // Component
 export const DebugPanel = () => (ENABLED ? <Panel /> : null);
 
@@ -123,6 +151,8 @@ const Panel = () => {
   const router = useRouter();
   const pathname = usePathname();
   const { state, site, getTakeoverName } = useTransitionEngine();
+
+  const canGoBack = useCanGoBackInSite();
 
   const forced = useSyncExternalStore(
     debugStore.subscribe,
@@ -190,14 +220,27 @@ const Panel = () => {
       ref={panelRef}
       className="fixed z-50 bottom-4 left-4 w-80 rounded-md bg-black/85 text-white font-mono text-[11px] leading-normal shadow-lg backdrop-blur"
     >
-      <button
-        type="button"
-        onClick={() => setIsOpen((open) => !open)}
-        className="w-full px-3 py-2 flex justify-between uppercase tracking-wider"
-      >
-        <span>Transition debug</span>
-        <span>{isOpen ? "−" : "+"}</span>
-      </button>
+      <div className="flex items-center">
+        {/* In-site Back, for when the browser's buttons are hidden (fullscreen) */}
+        <button
+          type="button"
+          onClick={() => getNavigation()?.canGoBack && router.back()}
+          disabled={!canGoBack}
+          title="Back (stays on this site)"
+          className="ml-1.5 rounded bg-white/10 px-2 py-1 uppercase tracking-wider hover:bg-white/20 disabled:opacity-30"
+        >
+          ← Back
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          className="flex-1 px-3 py-2 flex justify-between uppercase tracking-wider"
+        >
+          <span>Transition debug</span>
+          <span>{isOpen ? "−" : "+"}</span>
+        </button>
+      </div>
 
       {isOpen && (
         <div className="px-3 pb-3 flex flex-col gap-3">
@@ -271,7 +314,7 @@ const Panel = () => {
                     (event.target.value || null) as DebugChoice,
                   )
                 }
-                className="bg-white/10 rounded px-1 py-0.5"
+                className="bg-white/10 rounded px-1 py-0.5 [&_option]:bg-white [&_option]:text-black"
               >
                 <option value="">Auto (site rules)</option>
                 <option value={MIX}>Mix (random each time)</option>
@@ -289,7 +332,7 @@ const Panel = () => {
                 onChange={(event) =>
                   setSpamInterval(Number(event.target.value))
                 }
-                className="bg-white/10 rounded px-1 py-0.5"
+                className="bg-white/10 rounded px-1 py-0.5 [&_option]:bg-white [&_option]:text-black"
               >
                 {SPAM_INTERVALS.map((ms) => (
                   <option key={ms} value={ms}>
