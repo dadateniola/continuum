@@ -1,0 +1,50 @@
+# Continuum
+
+> A page transition engine for Next.js (App Router) and GSAP. Every route change is a transition: pages stack in their own stages, animate in and out, can be interrupted mid-way, and always match the URL.
+
+Pages are routes in a config (`defineSite({ routes })`), not folders in `app/`. The engine renders every page itself; `app/(pages)/[[...slug]]/page.tsx` only sets the status code, title and static paths.
+
+## Rules that matter most
+
+- Never add page folders to `app/`: they bypass the engine. Add a route to the site config.
+- In transitions, select with `q()` or the elements given, never globally: several pages are mounted at once.
+- `exit` uses `to()`, never `fromTo()`, and puts the stage back in place (`settle()`) if it moves it.
+- A transition whose `enter` clips the stage or shows a layer defines `interrupt`.
+- Inside pages, animate with `useStageGSAP` (not `useGSAP`); ScrollTriggers made later need `st(vars)`.
+- A page's intro is `useStageGSAP(cb, { intro: true })` returning the animation.
+- The document never scrolls; pages do. Scroll with `useStage().scrollTo`. `smoothScroll: false` turns Lenis off.
+- `position: fixed` inside a page isn't fixed. Page overlays use `StagePortal` (+ `useStageModal`); fixed UI goes in the shell.
+- Import only from `@/transition`, `@/transition/presets`, `@/transition/advanced`, `@/transition/server`. Don't edit `transition/`.
+
+## Docs
+
+- [Overview](docs/README.md): the reading order
+- [Install](docs/get-started/install.md): the files that connect a site
+- [Your first transition](docs/get-started/first-transition.md)
+- [How it works](docs/get-started/how-it-works.md): stages, the stack, one navigation in order
+- [Presets](docs/transitions/presets.md): fade, slide, lift, curtain, uncover
+- [Writing transitions](docs/transitions/writing.md): enter, exit, reveal, interrupt, order; what they receive
+- [Choosing a transition](docs/transitions/choosing.md): per route, group, pair (`resolveTransition`)
+- [Over and under](docs/transitions/order.md)
+- [Layers](docs/transitions/layers.md): stage layers, screen layers, viewport layers
+- [Animating a page](docs/inside-pages/animating.md): useStageGSAP, ScrollTrigger, SplitText
+- [Page intros](docs/inside-pages/intros.md): intro mode, useIntroHold
+- [Scrolling](docs/inside-pages/scrolling.md): Lenis per page, scrollTo
+- [Interruptions](docs/polish/interruptions.md)
+- [Reveal timing](docs/polish/reveal.md)
+- [Reduced motion](docs/polish/reduced-motion.md)
+- [Modals and portals](docs/polish/modals.md)
+- [Menus and the viewport](docs/polish/viewport.md): useViewport, takeovers
+- [Reference](docs/reference.md): every export
+
+## Recipes
+
+Each has a README.md and a PROMPT.md (instructions written for an AI assistant).
+
+- [Shared elements](recipes/shared-elements/README.md)
+- [Picture](recipes/picture/README.md)
+- [Loader](recipes/loader/README.md)
+- [Scroll reveals](recipes/scroll-reveals/README.md)
+- [Push panel](recipes/push-panel/README.md)
+- [Hover preview](recipes/hover-preview/README.md)
+- [Debug panel](recipes/debug-panel/README.md)

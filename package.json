@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test:e2e": "playwright test",
-    "test:e2e:dev": "playwright test -c playwright.dev.config.ts"
+    "test:e2e:dev": "playwright test -c playwright.dev.config.ts",
+    "docs:sync": "node scripts/docs.mjs sync",
+    "docs:check": "node scripts/docs.mjs check"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

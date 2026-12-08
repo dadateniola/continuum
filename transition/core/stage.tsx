@@ -21,12 +21,12 @@ import type { EnterContext } from "../types";
 import type { StageApi, Query } from "./stage-context";
 
 // Imports
-import { cn } from "@/utils/cn";
 import { createPortal } from "react-dom";
 import { useTransitionEngine } from "./provider";
 import { prefersReducedMotion } from "../motion";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { StageContext } from "./stage-context";
+import { classNames } from "./styles";
 import { useMountQueue } from "./mount-queue";
 import { useStageModals } from "./stage-modals";
 import { useStageReveal } from "./stage-reveal";
@@ -347,7 +347,6 @@ export const Stage = ({
         data-stage-frame
         data-stale={stale || undefined}
         inert={isExiting}
-        className="absolute inset-0"
       >
         {/* Stage: what transitions animate. Solid background is required:
           a stage is removed once the stage above it has fully entered. */}
@@ -358,10 +357,7 @@ export const Stage = ({
           data-path={path}
           data-transition={navigation?.transition}
           data-entered-with={enteredBy?.transition}
-          className={cn(
-            "absolute inset-0 overflow-hidden",
-            site.stage.className,
-          )}
+          className={classNames(site.stage.className)}
         >
           {/* Scroller: each page scrolls on its own; the document never does.
               Isolated, so z-indexes in the content can't rise above the
@@ -369,17 +365,11 @@ export const Stage = ({
           <div
             ref={scrollerRef}
             data-scroller
+            data-locked={isLocked || undefined}
             inert={isLocked || undefined}
-            className={cn(
-              "absolute inset-0 isolate overflow-x-hidden overscroll-contain",
-              isLocked ? "overflow-y-hidden" : "overflow-y-auto",
-            )}
           >
             {/* Content: the page itself */}
-            <div
-              ref={contentRef}
-              className="relative w-full min-h-full contain-paint"
-            >
+            <div ref={contentRef} data-stage-content>
               {children}
             </div>
           </div>
@@ -389,11 +379,7 @@ export const Stage = ({
               overlay dims them; z-index can change that), and inside the
               stage, so they move with every transition. Click-through,
               except for its children. */}
-          <div
-            ref={setPortal}
-            data-stage-portal
-            className="absolute inset-0 pointer-events-none *:pointer-events-auto"
-          />
+          <div ref={setPortal} data-stage-portal />
 
           {/* Layers from site/stage.tsx, as siblings of the scroller */}
           {site.stage.Layers && createElement(site.stage.Layers)}
@@ -406,12 +392,7 @@ export const Stage = ({
       {site.stage.ScreenLayers &&
         screenHost &&
         createPortal(
-          <div
-            ref={screenRef}
-            data-screen-layers-for={path}
-            inert={isExiting}
-            className="absolute inset-0"
-          >
+          <div ref={screenRef} data-screen-layers-for={path} inert={isExiting}>
             {createElement(site.stage.ScreenLayers)}
           </div>,
           screenHost,

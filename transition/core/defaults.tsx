@@ -1,5 +1,6 @@
 // What a site gets when it leaves something out of defineSite: a plain stage
-// with the layers the presets use, and a minimal 404 page.
+// with the layers the presets use, and a minimal 404 page. Their look is in
+// the engine's stylesheet (core/styles.tsx), as `continuum-*` classes.
 
 // Imports
 import Link from "next/link";
@@ -14,32 +15,30 @@ const DefaultLayers = () => (
     <div
       {...layers.layer("overlay")}
       aria-hidden
-      className="absolute inset-0 bg-black opacity-0 pointer-events-none"
+      className="continuum-layer continuum-overlay"
     />
     {/* The curtain preset's panel, in the page's text colour */}
     <div
       {...layers.layer("curtain")}
       aria-hidden
-      className="absolute inset-0 invisible bg-[CanvasText] pointer-events-none"
+      className="continuum-layer continuum-curtain"
     />
   </>
 );
 
 /** The stage when the site doesn't define one: solid, in the page colour. */
 export const defaultStage = defineStage({
-  className: "bg-[Canvas]",
+  className: "continuum-stage",
   layers,
   Layers: DefaultLayers,
 });
 
 /** The 404 page when the site doesn't define one. */
 export const DefaultNotFound = () => (
-  <main className="grid min-h-dvh place-content-center gap-4 p-8 text-center">
-    <h1 className="text-3xl font-semibold">Page not found</h1>
+  <main className="continuum-not-found">
+    <h1>Page not found</h1>
     <p>
-      <Link href="/" className="underline">
-        Go to the home page
-      </Link>
+      <Link href="/">Go to the home page</Link>
     </p>
   </main>
 );

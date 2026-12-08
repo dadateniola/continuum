@@ -2,6 +2,5 @@
 /* The Picture recipe, for its test pages */
 @import "../../../recipes/picture/picture.css";
 
-/* The engine's and recipes' own classes */
-@source "../../../transition";
+/* The recipes' classes (the engine brings its own CSS) */
 @source "../../../recipes";

@@ -27,7 +27,7 @@ import type {
 } from "./navigation";
 
 // Imports
-import { cn } from "@/utils/cn";
+import { classNames, EngineStyles } from "./styles";
 import { resolveSite } from "./site";
 import { useIntroGate } from "./intro-gate";
 import { createTransitionContext } from "./routing";
@@ -214,7 +214,10 @@ export const TransitionProvider = ({
   );
 
   return (
-    <EngineContext.Provider value={value}>{children}</EngineContext.Provider>
+    <EngineContext.Provider value={value}>
+      <EngineStyles />
+      {children}
+    </EngineContext.Provider>
   );
 };
 
@@ -244,7 +247,7 @@ export const ScreenLayerHost = ({ className }: { className?: string }) => {
     <div
       ref={setScreenHost}
       data-screen-layers
-      className={cn("fixed inset-0 pointer-events-none", className)}
+      className={classNames(className)}
     />
   );
 };

@@ -6,7 +6,7 @@ import { memo, createElement } from "react";
 import type { ResolvedSite } from "./site";
 
 // Imports
-import { cn } from "@/utils/cn";
+import { classNames } from "./styles";
 import { Stage } from "./stage";
 import { matchRoute } from "./routing";
 import { newestEntry } from "./navigation";
@@ -43,7 +43,7 @@ export const Stages = ({ className }: { className?: string }) => {
       ref={setViewport}
       data-viewport
       inert={isViewportLocked || undefined}
-      className={cn("fixed inset-0 isolate", viewport?.className, className)}
+      className={classNames(viewport?.className, className)}
     >
       {/* Bottom → top: DOM order is stacking order. The newest page is on
           top, unless its transition put it underneath ("under"). */}

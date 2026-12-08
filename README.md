@@ -9,6 +9,13 @@ npm install
 npm run dev
 ```
 
+## Docs
+
+[`docs/`](docs/README.md) walks through the engine in order: install, your
+first transition, presets, animating inside pages, interruptions, reduced
+motion, and a reference of every export. [`llms.txt`](llms.txt) is the short
+version for AI assistants.
+
 ## Where things live
 
 | Folder | What it is | Edit it? |

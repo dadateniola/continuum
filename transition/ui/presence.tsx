@@ -109,7 +109,7 @@ export const Presence = ({
 
   // display: contents: no box of its own, the content lays out as if direct
   return (
-    <div ref={wrapperRef} className="contents">
+    <div ref={wrapperRef} style={{ display: "contents" }}>
       {children}
     </div>
   );

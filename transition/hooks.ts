@@ -122,7 +122,7 @@ export function useStageGSAP(
  * happens after the page's own layout effects on mount. Still runs before
  * the first paint, and before the page's enter animation.
  */
-export const useStageLayoutEffect = (
+const useStageLayoutEffect = (
   effect: () => void | (() => void),
   dependencies: unknown[],
 ) => {
