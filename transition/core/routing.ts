@@ -8,7 +8,7 @@ import type {
   SiteConfig,
   RouteDefinition,
   TransitionContext,
-} from "./types";
+} from "../types";
 
 const segments = (path: string) =>
   path.split("?")[0].split("#")[0].split("/").filter(Boolean);

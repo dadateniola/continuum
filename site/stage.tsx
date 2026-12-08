@@ -3,7 +3,7 @@
 
 // Imports
 import { routes } from "./routes";
-import { matchRoute } from "@/transition/routing";
+import { matchRoute } from "@/transition/server";
 import { defineLayers, defineStage, useStage } from "@/transition";
 
 // Layers: names first, so `layer("…")` is typo-safe and autocompleted.

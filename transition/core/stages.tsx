@@ -3,13 +3,14 @@
 import { memo, createElement } from "react";
 
 // Types
-import type { SiteConfig } from "./types";
+import type { SiteConfig } from "../types";
 
 // Imports
 import { cn } from "@/utils/cn";
 import { Stage } from "./stage";
 import { matchRoute } from "./routing";
-import { newestEntry, useTransitionEngine } from "./engine";
+import { newestEntry } from "./navigation";
+import { useTransitionEngine } from "./provider";
 
 // Memoised (props: path + a stable site object) so engine updates never
 // re-render mounted pages.

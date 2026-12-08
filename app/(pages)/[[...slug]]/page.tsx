@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 // Imports
 import { routes } from "@/site/routes";
-import { listPaths, matchRoute, routeTitle } from "@/transition/routing";
+import { listPaths, matchRoute, routeTitle } from "@/transition/server";
 
 // Unknown paths throw notFound() during render, which Next's dev-only
 // instant-navigation check reports as an error. Opt this segment out of it.

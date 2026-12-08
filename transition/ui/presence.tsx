@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 // Imports
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "@/lib/gsap";
-import { prefersReducedMotion } from "./motion";
+import { prefersReducedMotion } from "../motion";
 
 type PresenceProps = {
   /** Whether the content should be shown. */

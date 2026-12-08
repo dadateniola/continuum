@@ -5,29 +5,14 @@
 // navigations while it's open.
 
 // Types
-import type { PageTransition, ViewportElements } from "./types";
-import type { Navigation } from "./engine";
+import type { PageTransition } from "../types";
+import type { Navigation } from "../core/navigation";
 
 // Imports
 import { useEffect, useEffectEvent, useMemo, useRef } from "react";
-import { useTransitionEngine } from "./engine";
+import { useTransitionEngine } from "../core/provider";
+import { getViewportElements } from "../core/elements";
 import { useModalFocus, type ModalOptions } from "./focus";
-
-/** The viewport and the layers the site rendered in it. */
-export const getViewportElements = (
-  element: HTMLDivElement | null,
-): ViewportElements => {
-  // Without a mounted viewport, a detached stand-in keeps animations harmless
-  const root = element ?? document.createElement("div");
-  const layers: ViewportElements["layers"] = {};
-
-  root.querySelectorAll<HTMLElement>("[data-layer]").forEach((el) => {
-    // Its own layers only: not the stages' (they're inside [data-stage])
-    if (!el.closest("[data-stage]")) layers[el.dataset.layer!] = el;
-  });
-
-  return { element: root, layers };
-};
 
 /**
  * The viewport, for UI that moves every page at once (a menu that pushes

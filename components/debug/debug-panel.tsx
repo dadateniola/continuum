@@ -17,8 +17,8 @@ import type { DebugChoice } from "@/site/debug";
 import { cn } from "@/utils/cn";
 import { GROUPS } from "@/site/routes";
 import { MIX, debugStore } from "@/site/debug";
-import { REDUCED_MOTION, prefersReducedMotion } from "@/transition/motion";
-import { useTransitionEngine } from "@/transition";
+import { prefersReducedMotion } from "@/transition";
+import { REDUCED_MOTION, useTransitionEngine } from "@/transition/advanced";
 import { TRANSITION_NAMES } from "@/site/transitions";
 import {
   listPaths,
@@ -26,7 +26,7 @@ import {
   routeTitle,
   resolveTransition,
   createTransitionContext,
-} from "@/transition/routing";
+} from "@/transition/server";
 
 // Constants
 // Shown in development, or in a production build with NEXT_PUBLIC_DEBUG_PANEL=true.

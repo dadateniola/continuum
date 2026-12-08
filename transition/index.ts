@@ -1,21 +1,45 @@
-// Public API of the transition engine. Site files and pages import from here.
+// The transition engine's public API. Site files and pages import from here.
 //
-// Server code imports from "./routing" instead (matchRoute, listPaths,
-// routeTitle, createTransitionContext, resolveTransition): it's the
-// server-safe entry point. This file also re-exports client components, so
-// importing it on the server would pull them in.
+//   @/transition           everything a site uses (this file)
+//   @/transition/advanced  layers, the viewport, takeovers, modals, the intro
+//                          gate: for custom work (also exported here for now)
+//   @/transition/server    route helpers for server code (app/), with no
+//                          client components attached
+//
+// Phase 2 of the restructure only moved files: this list is unchanged. Phase
+// 3 trims it to the basics, leaving the rest to ./advanced.
 
-export { Stages } from "./stages";
+// Basics
+export { TransitionProvider } from "./core/provider";
+export { Stages } from "./core/stages";
 export {
   useStage,
   useStageGSAP,
   useStageIntro,
   useStageScroll,
   useStageLayoutEffect,
-  StagePortal,
+} from "./hooks";
+export { StagePortal } from "./ui/stage-portal";
+export { Presence } from "./ui/presence";
+export { prefersReducedMotion } from "./motion";
+export { defineSite, defineTransitions } from "./define";
+
+// Advanced (see ./advanced)
+export {
+  defineStage,
+  defineLayers,
+  defineGroup,
+  ScreenLayerHost,
+  useTransitionEngine,
   useStageModal,
-} from "./stage";
-export { useIntroHold } from "./intro";
+  useViewport,
+  useViewportModal,
+  useNavigationStart,
+  useNavigationTakeover,
+  useIntroHold,
+} from "./advanced";
+
+// Shared elements (moving to a recipe)
 export {
   shared,
   findSharedPair,
@@ -24,26 +48,6 @@ export {
   type SharedPair,
   type FlightOptions,
 } from "./shared";
-export { Presence } from "./presence";
-export {
-  useViewport,
-  useViewportModal,
-  useNavigationStart,
-  useNavigationTakeover,
-} from "./viewport";
-export { prefersReducedMotion } from "./motion";
-export {
-  ScreenLayerHost,
-  TransitionProvider,
-  useTransitionEngine,
-} from "./engine";
-export {
-  defineSite,
-  defineGroup,
-  defineStage,
-  defineLayers,
-  defineTransitions,
-} from "./define";
 
 export type {
   PageInfo,
@@ -63,4 +67,4 @@ export type {
   GroupDefinition,
   ResolveTransitionContext,
 } from "./types";
-export type { Navigation, StageEntry, StageStatus } from "./engine";
+export type { Navigation, StageEntry, StageStatus } from "./core/navigation";
