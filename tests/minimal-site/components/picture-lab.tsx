@@ -1,29 +1,14 @@
 "use client";
 
-// TEMPORARY (phase 4): every Picture variation on one page, to see them and to
-// test them (tests/e2e/picture.spec.ts). Removed once Picture is approved.
-// Not in the navbar: open /picture-lab.
-
-import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+// Test only: every Picture variation on one page (/picture-lab), checked by
+// tests/e2e/picture.spec.ts. `holdIntro` has its own page (picture-hold.tsx).
 
 // Imports
+import Link from "next/link";
+import { useState } from "react";
 import { cn } from "@/utils/cn";
-import { PHOTOS } from "@/components/pages/data";
-import { useStageGSAP } from "@/transition";
+import { photos, slow, FILES as FILE } from "./photos";
 import { Decor, Picture, PictureConfig } from "@/recipes/picture";
-import moon from "@/public/images/pexels-tobiandchris-35729089.jpg";
-import { gsap } from "@/lib/gsap";
-
-/** A demo photo served after `delay` ms (app/api/picture-lab). */
-const slow = (file: string, delay: number, version: number) =>
-  `/api/picture-lab?file=${file}&delay=${delay}&v=${version}`;
-
-const FILE = {
-  street: "pexels-dawidtkocz-38620015.jpg",
-  wisteria: "pexels-lea-claisse-2160105977-36968157.jpg",
-  snow: "pexels-ozgomz-849835.jpg",
-};
 
 /** One labelled example. */
 const Example = ({
@@ -43,7 +28,9 @@ const Example = ({
     {children}
     <figcaption className="flex flex-col gap-1">
       <span className="text-[15px]">{title}</span>
-      <code className="label text-muted whitespace-pre-wrap">{code}</code>
+      <code className="text-xs text-neutral-500 whitespace-pre-wrap">
+        {code}
+      </code>
     </figcaption>
   </figure>
 );
@@ -57,67 +44,26 @@ const Section = ({
   note: string;
   children: React.ReactNode;
 }) => (
-  <section className="gutter py-20 border-t border-line">
-    <h2 className="display text-[clamp(2rem,4vw,3.5rem)]">{title}</h2>
-    <p className="mt-3 max-w-xl text-muted">{note}</p>
+  <section className="px-8 py-20 border-t border-neutral-200">
+    <h2 className="text-4xl font-semibold">{title}</h2>
+    <p className="mt-3 max-w-xl text-neutral-500">{note}</p>
     <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-14 items-start">
       {children}
     </div>
   </section>
 );
 
-// ?hold=<ms>: a hero served that late holds the first intro (holdIntro).
-// Read after hydration (the server has no URL), before the loader lifts.
-const noop = () => () => {};
-const holdDelay = () =>
-  Number(new URLSearchParams(location.search).get("hold")) || 0;
-
 const PictureLabPage = () => {
   // Bumped by "Load again": slow images get a new URL, so they load again
   const [version, setVersion] = useState(0);
   const [ready, setReady] = useState("waiting");
-  const hold = useSyncExternalStore(noop, holdDelay, () => 0);
-
-  useStageGSAP(
-    ({ q }) =>
-      gsap.from(q("[data-lab-title]"), {
-        yPercent: 30,
-        opacity: 0,
-        duration: 1.2,
-        ease: "expo.out",
-      }),
-    { intro: true },
-  );
 
   return (
-    <main className="pt-36 pb-40 bg-background">
+    <main className="pt-16 pb-40">
       {/* Hero: preloaded, still fades in under its placeholder */}
-      <header className="gutter">
-        <p className="label">Temporary · Phase 4</p>
-        <h1 data-lab-title className="display mt-4 text-[clamp(3rem,8vw,7rem)]">
-          Picture lab
-        </h1>
-        {hold > 0 && (
-          // The intro waits for it (up to the section's longer loadTimeout)
-          <PictureConfig value={{ loadTimeout: hold + 4000 }}>
-            <Example
-              id="hold"
-              title={`holdIntro: the title's intro waits for this image (served ${hold}ms late)`}
-              code={`<Picture … preload holdIntro />`}
-              className="mt-10"
-            >
-              <Picture
-                src={slow(FILE.snow, hold, 0)}
-                alt=""
-                ratio={3}
-                sizes="100vw"
-                imageProps={{ unoptimized: true }}
-                preload
-                holdIntro
-              />
-            </Example>
-          </PictureConfig>
-        )}
+      <header className="px-8">
+        <p className="text-xs uppercase">Test page</p>
+        <h1 className="mt-4 text-6xl font-semibold">Picture lab</h1>
         <Example
           id="hero"
           title="Hero: preload, fades in under its placeholder (never a transparent <img>)"
@@ -125,7 +71,7 @@ const PictureLabPage = () => {
           className="mt-10"
         >
           <Picture
-            {...PHOTOS.moon}
+            {...photos.moon}
             sizes="100vw"
             preload
             className="h-[60svh]"
@@ -135,7 +81,7 @@ const PictureLabPage = () => {
           type="button"
           data-lab-reload
           onClick={() => setVersion((v) => v + 1)}
-          className="mt-10 label underline"
+          className="mt-10 text-sm underline"
         >
           Load the slow images again
         </button>
@@ -150,14 +96,14 @@ const PictureLabPage = () => {
           title="ratio: a number"
           code={`ratio={4 / 5}`}
         >
-          <Picture {...PHOTOS.wisteria} ratio={4 / 5} sizes="33vw" />
+          <Picture {...photos.wisteria} ratio={4 / 5} sizes="33vw" />
         </Example>
         <Example
           id="ratio-string"
           title="ratio: a string"
           code={`ratio="16/9"`}
         >
-          <Picture {...PHOTOS.snowCar} ratio="16/9" sizes="33vw" />
+          <Picture {...photos.snowCar} ratio="16/9" sizes="33vw" />
         </Example>
         <Example
           id="ratio-size"
@@ -165,7 +111,7 @@ const PictureLabPage = () => {
           code={`ratio={{ width: 1920, height: 1280 }}`}
         >
           <Picture
-            {...PHOTOS.sunStreet}
+            {...photos.sunStreet}
             ratio={{ width: 1920, height: 1280 }}
             sizes="33vw"
           />
@@ -173,21 +119,26 @@ const PictureLabPage = () => {
         <Example
           id="ratio-intrinsic"
           title="ratio: intrinsic (a static import's own size)"
-          code={`import moon from "…/moon.jpg"\n<Picture src={moon} ratio="intrinsic" />`}
+          code={`import moon from "…/moon.jpg"\n<Picture src={photos.moon.src} ratio="intrinsic" />`}
         >
-          <Picture src={moon} alt="" ratio="intrinsic" sizes="33vw" />
+          <Picture
+            src={photos.moon.src}
+            alt=""
+            ratio="intrinsic"
+            sizes="33vw"
+          />
         </Example>
         <Example
           id="contain"
           title="image: contain, on a tinted frame"
-          code={`image={{ fit: "contain" }} className="bg-paper-deep"`}
+          code={`image={{ fit: "contain" }} className="bg-neutral-200"`}
         >
           <Picture
-            {...PHOTOS.wisteria}
+            {...photos.wisteria}
             ratio={1}
             sizes="33vw"
             image={{ fit: "contain" }}
-            className="bg-paper-deep"
+            className="bg-neutral-200"
           />
         </Example>
         <Example
@@ -196,7 +147,7 @@ const PictureLabPage = () => {
           code={`image={{ position: "50% 0%" }}`}
         >
           <Picture
-            {...PHOTOS.wisteria}
+            {...photos.wisteria}
             ratio={2}
             sizes="33vw"
             image={{ position: "50% 0%" }}
@@ -208,8 +159,8 @@ const PictureLabPage = () => {
           code={`<div className="relative h-64"><Picture fill … /></div>`}
         >
           <div className="relative h-64 flex items-end p-4">
-            <Picture {...PHOTOS.snowCar} fill sizes="33vw" />
-            <span className="relative label text-paper">
+            <Picture {...photos.snowCar} fill sizes="33vw" />
+            <span className="relative text-sm text-white">
               Text over a backdrop
             </span>
           </div>
@@ -267,7 +218,7 @@ const PictureLabPage = () => {
         <Example
           id="slow-dark"
           title="Themed: a dark placeholder, by its CSS variables"
-          code={`className="[--picture-placeholder:var(--color-ink-soft)] [--picture-pulse:var(--color-ink)]"`}
+          code={`className="[--picture-placeholder:#2b2a27] [--picture-pulse:#3a3934]"`}
         >
           <Picture
             key={`d${version}`}
@@ -276,7 +227,7 @@ const PictureLabPage = () => {
             ratio={4 / 5}
             sizes="33vw"
             imageProps={{ unoptimized: true }}
-            className="[--picture-placeholder:var(--color-ink-soft)] [--picture-pulse:var(--color-ink)]"
+            className="[--picture-placeholder:#2b2a27] [--picture-pulse:#3a3934]"
           />
         </Example>
         <Example
@@ -307,11 +258,14 @@ const PictureLabPage = () => {
         >
           <Picture
             key={`f${version}`}
-            src={slow("pexels-tobiandchris-35729089.jpg", 2500, version)}
+            src={slow(FILE.moon, 2500, version)}
             alt=""
             ratio={16 / 9}
             sizes="33vw"
-            imageProps={{ unoptimized: true, blurDataURL: moon.blurDataURL }}
+            imageProps={{
+              unoptimized: true,
+              blurDataURL: photos.moon.src.blurDataURL,
+            }}
             states={{ placeholder: "blur" }}
           />
         </Example>
@@ -391,7 +345,7 @@ const PictureLabPage = () => {
           title="states={false}: a failed image leaves nothing"
           code={`states={false}`}
         >
-          <div className="outline outline-dashed outline-line">
+          <div className="outline outline-dashed outline-neutral-300">
             <Picture
               src="/images/missing.jpg"
               alt=""
@@ -408,7 +362,7 @@ const PictureLabPage = () => {
         >
           <Picture
             src="/images/missing.jpg"
-            fallbackSrc={PHOTOS.snowCar.src}
+            fallbackSrc={photos.snowCar.src}
             alt=""
             ratio={4 / 5}
             sizes="33vw"
@@ -420,7 +374,7 @@ const PictureLabPage = () => {
           code={`onReady={(phase) => …}`}
         >
           <Picture
-            {...PHOTOS.coffee}
+            {...photos.coffee}
             ratio={4 / 5}
             sizes="33vw"
             onReady={(phase) => setReady(phase)}
@@ -438,7 +392,7 @@ const PictureLabPage = () => {
           code={`parallax`}
         >
           <Picture
-            {...PHOTOS.colourStreet}
+            {...photos.colourStreet}
             ratio={3 / 4}
             sizes="33vw"
             parallax
@@ -450,7 +404,7 @@ const PictureLabPage = () => {
           code={`parallax={{ shift: 12 }}`}
         >
           <Picture
-            {...PHOTOS.oldTown}
+            {...photos.oldTown}
             ratio={3 / 4}
             sizes="33vw"
             parallax={{ shift: 12 }}
@@ -461,18 +415,18 @@ const PictureLabPage = () => {
           title="Off (the default)"
           code={`<Picture … />`}
         >
-          <Picture {...PHOTOS.coffee} ratio={3 / 4} sizes="33vw" />
+          <Picture {...photos.coffee} ratio={3 / 4} sizes="33vw" />
         </Example>
         <Example
           id="decor"
           title="Decor: floats, unclipped, no states, ignores the pointer"
-          code={`<Decor src={moon} className="w-40" />\n<Decor … parallax={{ float: -0.08 }} />`}
+          code={`<Decor src={photos.moon.src} className="w-40" />\n<Decor … parallax={{ float: -0.08 }} />`}
           className="md:col-span-2"
         >
           <div className="relative h-80 flex items-center justify-around">
-            <Decor src={moon} className="w-40" sizes="160px" />
+            <Decor src={photos.moon.src} className="w-40" sizes="160px" />
             <Decor
-              src={moon}
+              src={photos.moon.src}
               className="w-28"
               sizes="112px"
               parallax={{ float: -0.08 }}
@@ -491,7 +445,7 @@ const PictureLabPage = () => {
             title="No parallax prop: on from the config"
             code={`<Picture … />`}
           >
-            <Picture {...PHOTOS.sunStreet} ratio={4 / 5} sizes="33vw" />
+            <Picture {...photos.sunStreet} ratio={4 / 5} sizes="33vw" />
           </Example>
           <Example
             id="config-off"
@@ -499,7 +453,7 @@ const PictureLabPage = () => {
             code={`parallax={false}`}
           >
             <Picture
-              {...PHOTOS.wisteria}
+              {...photos.wisteria}
               ratio={4 / 5}
               sizes="33vw"
               parallax={false}
@@ -518,30 +472,30 @@ const PictureLabPage = () => {
           code={`sources={[{ media: "(max-width: 767px)", src: wisteria }]}`}
         >
           <Picture
-            {...PHOTOS.sunStreet}
+            {...photos.sunStreet}
             sizes="33vw"
             className="aspect-4/5 md:aspect-3/2"
             sources={[
-              { media: "(max-width: 767px)", src: PHOTOS.wisteria.src },
+              { media: "(max-width: 767px)", src: photos.wisteria.src },
             ]}
           />
         </Example>
         <Example id="hover" title="hover: on the frame" code={`hover`}>
-          <Picture {...PHOTOS.colourStreet} ratio={4 / 5} sizes="33vw" hover />
+          <Picture {...photos.colourStreet} ratio={4 / 5} sizes="33vw" hover />
         </Example>
         <Example
           id="hover-card"
           title="hover on a card: its own scale"
           code={`<Link className="group">…<Picture hover={1.08} />`}
         >
-          <Link href="/projects" className="group block">
+          <Link href="/about" className="group block">
             <Picture
-              {...PHOTOS.oldTown}
+              {...photos.oldTown}
               ratio={4 / 5}
               sizes="33vw"
               hover={1.08}
             />
-            <span data-hover-card-title className="block mt-3 label">
+            <span data-hover-card-title className="block mt-3 text-sm">
               Hover anywhere on the card
             </span>
           </Link>
@@ -553,7 +507,7 @@ const PictureLabPage = () => {
         note="The frame opens from the bottom as it comes on screen, the image settling from a zoom. Inside a page it waits for the page to be revealed."
       >
         <Example id="reveal" title="reveal" code={`reveal`}>
-          <Picture {...PHOTOS.oldTown} ratio={4 / 5} sizes="33vw" reveal />
+          <Picture {...photos.oldTown} ratio={4 / 5} sizes="33vw" reveal />
         </Example>
         <Example
           id="reveal-parallax"
@@ -561,7 +515,7 @@ const PictureLabPage = () => {
           code={`reveal parallax`}
         >
           <Picture
-            {...PHOTOS.colourStreet}
+            {...photos.colourStreet}
             ratio={4 / 5}
             sizes="33vw"
             reveal

@@ -13,7 +13,6 @@ import { defineGroup } from "@/transition/advanced";
 import HomePage from "@/components/pages/home";
 import ProjectsPage from "@/components/pages/projects";
 import ProjectPage from "@/components/pages/project";
-import PictureLabPage from "@/components/pages/picture-lab"; // TEMPORARY (phase 4)
 import { PROJECTS, getProject } from "@/components/pages/data";
 
 export { default as NotFound } from "@/components/pages/not-found";
@@ -34,8 +33,6 @@ const site = defineGroup<TransitionName>({
       staticParams: () => PROJECTS.map(({ slug }) => ({ slug })),
       title: ({ slug }) => getProject(slug)?.title ?? "Project",
     },
-    // TEMPORARY (phase 4): every Picture variation. Not in the navbar.
-    { path: "/picture-lab", label: "Picture lab", component: PictureLabPage },
   ],
 });
 

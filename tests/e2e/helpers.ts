@@ -52,7 +52,7 @@ export const test = base.extend<{
 
 /** True in the reduced-motion project (transitions become a short fade). */
 export const isReducedMotion = (testInfo: TestInfo) =>
-  testInfo.project.name === "reduced-motion";
+  testInfo.project.use.contextOptions?.reducedMotion === "reduce";
 
 /** The page currently in use (not entering or leaving). */
 export const activeStage = (page: Page) => page.locator("[data-stage=active]");
@@ -66,7 +66,63 @@ export const openFirstPage = async (page: Page, path: string) => {
   await expect(page.locator("[data-loader]")).toHaveCount(0, {
     timeout: 15_000,
   });
+  await waitForHydration(page);
   await expectSettled(page, { path });
+};
+
+/**
+ * After rapid navigation: the path the site ends on. Waits until the address
+ * bar and the page on screen agree, and still agree a moment later: in dev,
+ * the last navigation can still be compiling when the clicking stops.
+ */
+export const finalPath = async (page: Page, timeout = 15_000) => {
+  const agreed = () =>
+    page.evaluate(() => {
+      const stage = document.querySelector("[data-stage=active]");
+      return stage?.getAttribute("data-path") === location.pathname
+        ? location.pathname
+        : null;
+    });
+
+  let path: string | null = null;
+  await expect
+    .poll(
+      async () => {
+        const now = await agreed();
+        if (!now) return false;
+        await page.waitForTimeout(1_000);
+        path = await agreed();
+        return path === now;
+      },
+      { timeout },
+    )
+    .toBe(true);
+  return path!;
+};
+
+/**
+ * Waits until React has hydrated the active page, so its effects (GSAP,
+ * scroll triggers) exist. The server's HTML already looks settled before
+ * that; without a loader to wait for, a test could act too early.
+ */
+export const waitForHydration = async (page: Page) => {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const stage = document.querySelector("[data-stage=active]");
+          return Boolean(
+            stage &&
+            Object.keys(stage).some((key) => key.startsWith("__react")),
+          );
+        }),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  // Effects run after the commit that hydrates: give them a frame
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(resolve)),
+  );
 };
 
 /**

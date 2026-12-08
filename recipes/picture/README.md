@@ -328,5 +328,8 @@ each: copy one to use it elsewhere.
 
 `tests/e2e/picture.spec.ts` covers the placeholder (default, blur, colour,
 none), missing and failed images, the fallback, `onReady`, other screens,
-parallax (per Picture and from `PictureConfig`), the reveal, hover, `holdIntro`,
-and a shared element flight starting where the card shows its image.
+parallax (per Picture and from `PictureConfig`), the reveal, hover and
+`holdIntro`, on test pages in `tests/minimal-site` (`/picture-lab` shows every
+variation: run `npx next dev tests/minimal-site -p 3232` to see them).
+`tests/e2e/navigation.spec.ts` checks a shared element flight starting where
+the card shows its image.

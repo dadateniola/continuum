@@ -1,4 +1,5 @@
-// Picture (recipes/picture), on the temporary lab page (/picture-lab): the
+// Picture (recipes/picture), on the test site's pages (tests/minimal-site:
+// /picture-lab, /picture-hold), in the "minimal" projects: the
 // placeholder covering an image until it loads, images fading in by
 // themselves when there's no placeholder, missing and failed images,
 // parallax (per Picture and from PictureConfig) and the scroll reveal.
@@ -7,10 +8,10 @@ import type { Page } from "@playwright/test";
 import {
   test,
   expect,
-  expectSettled,
   openFirstPage,
   scrollActiveTo,
   isReducedMotion,
+  waitForHydration,
 } from "./helpers";
 
 // The lab's broken images: the browser logs their 404
@@ -275,78 +276,24 @@ test("hover zooms the image, from the frame or a group parent", async ({
 
 test("holdIntro: the first intro waits for the image to load", async ({
   page,
-}, testInfo) => {
-  // The lab can only add its held image after hydration (the server can't
-  // read ?hold), so it relies on the loader still holding the gate by then.
-  // Reduced motion has no loader. A real hero is in the server HTML and
-  // takes its hold before the gate is checked.
-  test.skip(isReducedMotion(testInfo), "the lab's hold needs the loader");
-
-  // The lab adds a hero served 8s late, which holds the intro
-  await page.goto(`${LAB}?hold=8000`);
-  await expect(page.locator("[data-loader]")).toHaveCount(0, {
-    timeout: 15_000,
-  });
-
-  const title = page.locator("[data-stage=active] [data-lab-title]");
+}) => {
+  // /picture-hold: a hero served 3s late, with holdIntro, under a title intro.
+  // Don't wait for the load event: it waits for the preloaded hero.
+  await page.goto("/picture-hold", { waitUntil: "commit" });
+  await waitForHydration(page);
+  const title = page.locator("[data-stage=active] [data-hold-title]");
   const opacity = () =>
     title.evaluate((el) => Number(getComputedStyle(el).opacity));
+  const hero = () =>
+    page
+      .locator("[data-stage=active] [data-picture]")
+      .evaluate((frame) => (frame as HTMLElement).dataset.phase);
 
-  // The loader has gone, but the intro still waits for the image
-  expect((await picture(page, "hold")).phase).toBe("loading");
+  // The page is up, but its intro waits for the image
+  expect(await hero()).toBe("loading");
   expect(await opacity()).toBe(0);
 
-  // Once it's in, the intro plays
-  await expect
-    .poll(() => picture(page, "hold"), { timeout: 15_000 })
-    .toMatchObject({ phase: "loaded" });
+  // Once it's in, the intro plays (reduced motion: shown at once)
+  await expect.poll(hero, { timeout: 10_000 }).toBe("loaded");
   await expect.poll(opacity, { timeout: 5_000 }).toBeGreaterThan(0.9);
-});
-
-test("a flight starts with the image where the card shows it (parallax included)", async ({
-  page,
-}, testInfo) => {
-  test.skip(isReducedMotion(testInfo), "no flights under reduced motion");
-
-  await openFirstPage(page, "/");
-  await scrollActiveTo(page, '[data-shared="project-cobbled-hours"]');
-
-  const start = await page.evaluate(
-    () =>
-      new Promise<Record<"card" | "copy", Record<string, number>>>(
-        (resolve) => {
-          // Plain numbers: a DOMRect doesn't survive the trip back
-          const box = (element: Element) => {
-            const { x, y, width, height } = element.getBoundingClientRect();
-            return { x, y, width, height };
-          };
-          const card = document.querySelector(
-            '[data-stage=active] [data-shared="project-cobbled-hours"] img',
-          )!;
-
-          // The copy's first position, and the card's at that same moment
-          // (its reveal zoom may still be settling): measured as the copy
-          // is added to the page, before the flight has moved it
-          new MutationObserver((_, observer) => {
-            const copy = document.querySelector("[data-shared-flight] img");
-            if (!copy) return;
-            observer.disconnect();
-            resolve({ card: box(card), copy: box(copy) });
-          }).observe(document.body, { childList: true });
-
-          document
-            .querySelector<HTMLElement>(
-              '[data-stage=active] a[href="/projects/cobbled-hours"]',
-            )!
-            .click();
-        },
-      ),
-  );
-
-  // The card's image as its parallax shows it (shifted, scaled): the copy
-  // starts exactly there
-  for (const key of ["x", "y", "width", "height"] as const) {
-    expect(Math.abs(start.copy[key] - start.card[key]), key).toBeLessThan(1);
-  }
-  await expectSettled(page, { path: "/projects/cobbled-hours" });
 });

@@ -9,7 +9,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3230;
-/** The level 0 site (tests/minimal-site): only routes, every default on. */
+/**
+ * The test-only site (tests/minimal-site): the level 0 config (only routes,
+ * every default on) and the Picture test pages.
+ */
 const MINIMAL_PORT = 3232;
 const MINIMAL = "tests/minimal-site";
 
@@ -34,7 +37,7 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 900 },
       },
-      testIgnore: /mobile\.spec|minimal\.spec/,
+      testIgnore: /mobile\.spec|minimal\.spec|picture\.spec/,
     },
     {
       name: "reduced-motion",
@@ -43,7 +46,7 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         contextOptions: { reducedMotion: "reduce" },
       },
-      testIgnore: /mobile\.spec|minimal\.spec/,
+      testIgnore: /mobile\.spec|minimal\.spec|picture\.spec/,
     },
     {
       name: "mobile",
@@ -57,7 +60,17 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         baseURL: `http://localhost:${MINIMAL_PORT}`,
       },
-      testMatch: /minimal\.spec/,
+      testMatch: /minimal\.spec|picture\.spec/,
+    },
+    {
+      name: "minimal-reduced-motion",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        baseURL: `http://localhost:${MINIMAL_PORT}`,
+        contextOptions: { reducedMotion: "reduce" },
+      },
+      testMatch: /picture\.spec/,
     },
   ],
   webServer: [

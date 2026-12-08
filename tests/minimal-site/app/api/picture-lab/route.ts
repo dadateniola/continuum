@@ -1,8 +1,10 @@
-// TEMPORARY (Picture lab, phase 4): serves a demo photo after a delay, so the
-// lab page can show and test images that are still loading. Removed with the
-// lab once Picture is approved.
+// Test only: serves a photo from the repo's public/images after a delay, so
+// tests can see and check images that are still loading.
 //
 //   /api/picture-lab?file=<name in public/images>&delay=<ms>&v=<anything>
+//
+// Playwright starts this app from the repo root, so that's the working
+// directory the photos are read from.
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";

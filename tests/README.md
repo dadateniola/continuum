@@ -49,7 +49,8 @@ Each spec runs in one or more setups (Playwright "projects"):
 | `desktop` | Chrome at 1440 × 900 |
 | `reduced-motion` | the same, with "reduce motion" on: every transition is a short fade |
 | `mobile` | a Pixel 7 (only `mobile.spec.ts`) |
-| `minimal` | Chrome at 1440 × 900, against `tests/minimal-site` (only `minimal.spec.ts`) |
+| `minimal` | Chrome at 1440 × 900, against `tests/minimal-site` (`minimal.spec.ts`, `picture.spec.ts`) |
+| `minimal-reduced-motion` | the same, with reduced motion (`picture.spec.ts`) |
 
 Run one with `npm run test:e2e -- --project=desktop`, or one file with
 `npm run test:e2e -- tests/e2e/shell.spec.ts`.
@@ -59,9 +60,9 @@ Run one with `npm run test:e2e -- --project=desktop`, or one file with
 | File | Covers |
 | --- | --- |
 | `e2e/first-load.spec.ts` | the loader covers the first paint and the first intro waits for it; reduced motion; 404 status and page |
-| `e2e/navigation.spec.ts` | card → project and next-project band flights, Back twice (scroll restored, flights back), the lift fallback when no pair is on screen, a flight cut off by Back, rapid navigation |
+| `e2e/navigation.spec.ts` | card → project and next-project band flights, Back twice (scroll restored, flights back), the lift fallback when no pair is on screen, a flight cut off by Back, a flight starting where the card shows its image (parallax included), rapid navigation |
 | `e2e/presets.spec.ts` | each preset forward and back, each cut off mid-way by Back, rapid navigation in mix mode (normal motion only) |
-| `e2e/picture.spec.ts` | Picture on the temporary `/picture-lab` page: placeholders (default, blur, colour, none), missing and failed images, fallback, `onReady`, other screens, parallax and `PictureConfig`, reveal, hover, `holdIntro`, a flight starting where the card shows its image |
+| `e2e/picture.spec.ts` | Picture on the test site's `/picture-lab` and `/picture-hold` pages: placeholders (default, blur, colour, none), missing and failed images, fallback, `onReady`, other screens, parallax and `PictureConfig`, reveal, hover, `holdIntro` |
 | `e2e/minimal.spec.ts` | the level 0 site (routes only): the default fade, stage, layers and 404 page, Back scroll memory, reduced motion |
 | `e2e/shell.spec.ts` | the menu and contact push panels: pages pushed and inert, focus moved in and trapped, Escape, click-to-close, menu → contact hand-off, navigating from the menu |
 | `e2e/page-features.spec.ts` | nothing left hidden at a restored scroll position; the Projects index hover preview in the page's portal slot |

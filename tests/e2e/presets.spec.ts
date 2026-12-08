@@ -10,6 +10,7 @@ import {
   expectSettled,
   isReducedMotion,
   openFirstPage,
+  finalPath,
 } from "./helpers";
 import type { Page } from "@playwright/test";
 
@@ -67,6 +68,6 @@ test("rapid navigation in mix mode (any transition after any other)", async ({
   await spam.click();
   await expect(spam).toHaveText(/^Spamming/);
   await expect(spam).toHaveText(/^Spam \d+ pages$/, { timeout: 15_000 });
-  const path = await page.evaluate(() => location.pathname);
+  const path = await finalPath(page);
   await expectSettled(page, { path, timeout: 15_000 });
 });

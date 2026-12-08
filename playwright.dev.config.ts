@@ -13,7 +13,7 @@ export default defineConfig({
   timeout: 120_000,
   use: { ...base.use, baseURL: `http://localhost:${PORT}` },
   projects: base.projects?.map((project) =>
-    project.name === "minimal"
+    project.name?.startsWith("minimal")
       ? {
           ...project,
           use: { ...project.use, baseURL: `http://localhost:${MINIMAL_PORT}` },
