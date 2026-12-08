@@ -11,26 +11,28 @@ import { Footer } from "@/components/layout/footer";
 import { useReveals } from "@/components/motion/reveals";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { PROJECTS, projectNumber, type Project } from "./data";
-import { StagePortal, useStageIntro, prefersReducedMotion } from "@/transition";
+import { StagePortal, useStageGSAP, prefersReducedMotion } from "@/transition";
 
 // Grid: alternating frame shapes, the right column dropped
 const RATIOS = [4 / 5, 1, 3 / 4, 5 / 4, 4 / 5, 1];
 
 const ProjectsPage = () => {
-  useStageIntro(({ q }) =>
-    gsap
-      .timeline()
-      .from(q("[data-title] [data-line]"), {
-        yPercent: 110,
-        duration: 1.4,
-        stagger: 0.08,
-        ease: "expo.out",
-      })
-      .from(
-        q("[data-intro-fade]"),
-        { y: 20, opacity: 0, duration: 1.2, stagger: 0.06, ease: "expo.out" },
-        0.3,
-      ),
+  useStageGSAP(
+    ({ q }) =>
+      gsap
+        .timeline()
+        .from(q("[data-title] [data-line]"), {
+          yPercent: 110,
+          duration: 1.4,
+          stagger: 0.08,
+          ease: "expo.out",
+        })
+        .from(
+          q("[data-intro-fade]"),
+          { y: 20, opacity: 0, duration: 1.2, stagger: 0.06, ease: "expo.out" },
+          0.3,
+        ),
+    { intro: true },
   );
 
   useReveals();

@@ -5,7 +5,8 @@ import { useRef, useState } from "react";
 // Imports
 import { STUDIO } from "@/components/pages/data";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { useIntroHold, prefersReducedMotion } from "@/transition";
+import { prefersReducedMotion } from "@/transition";
+import { useIntroHold } from "@/transition/advanced";
 
 /** Below its mask until the timeline brings it up. */
 const HIDDEN = { transform: "translateY(110%)" };

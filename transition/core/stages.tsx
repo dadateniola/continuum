@@ -3,7 +3,7 @@
 import { memo, createElement } from "react";
 
 // Types
-import type { SiteConfig } from "../types";
+import type { ResolvedSite } from "./site";
 
 // Imports
 import { cn } from "@/utils/cn";
@@ -19,7 +19,7 @@ const RouteContent = memo(function RouteContent({
   site,
 }: {
   path: string;
-  site: SiteConfig;
+  site: ResolvedSite;
 }) {
   const match = matchRoute(site.routes, path);
 

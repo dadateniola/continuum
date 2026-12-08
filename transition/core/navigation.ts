@@ -3,8 +3,8 @@
 // produces.
 
 // Types
+import type { ResolvedSite } from "./site";
 import type {
-  SiteConfig,
   PageTransition,
   TransitionOrder,
   TransitionContext,
@@ -80,7 +80,7 @@ export type EngineAction =
  * `ctx.reducedMotion` and finishes at once.
  */
 export const createNavigation = (
-  site: SiteConfig,
+  site: ResolvedSite,
   ctx: TransitionContext,
   takeover: Takeover | undefined,
 ): Navigation => {

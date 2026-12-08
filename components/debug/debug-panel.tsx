@@ -10,7 +10,11 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 
 // Types
-import type { Navigation, SiteConfig, StageEntry } from "@/transition";
+import type {
+  Navigation,
+  StageEntry,
+  ResolvedSite,
+} from "@/transition/advanced";
 import type { DebugChoice } from "@/site/debug";
 
 // Imports
@@ -45,7 +49,7 @@ const groupLabel = (id?: string) =>
 const describeLink = (
   href: string,
   pathname: string,
-  site: SiteConfig,
+  site: ResolvedSite,
   getTakeoverName: () => string | null,
 ) => {
   const url = new URL(href, window.location.href);

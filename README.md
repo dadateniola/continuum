@@ -23,6 +23,9 @@ npm run dev
 
 - **Add a page:** create a component in `components/pages/`, add one line to
   `site/routes.tsx`. Navbar, 404 handling, title and static generation follow.
+- **Use a preset:** `import { fade, slide, lift, curtain, uncover } from
+  "@/transition/presets"`, add it to `site/transitions.ts`. Each is one file
+  of plain GSAP in `transition/presets/`: copy it to change it.
 - **Add a transition:** add it to `site/transitions.ts`, then use it on a route
   (`transition: "name"`), as the default (`site/index.ts`), or in a
   `resolveTransition` rule for specific from → to pairs.
@@ -31,10 +34,16 @@ npm run dev
 - **Animate extra elements** (overlays, curtains): add layers in
   `site/stage.tsx`; transitions get them as `layers.<name>`.
 - **Animate inside a page:** `useStageGSAP(({ st, q }) => …)`. Selectors are
-  scoped to the page, `st()` points ScrollTriggers at the page's own scroller.
+  scoped to the page, ScrollTriggers use the page's own scroller.
+- **A page's intro:** `useStageGSAP(({ q }) => gsap.from(…), { intro: true })`.
+  It waits, paused, until the page is revealed by its transition.
+- **Scroll a page:** `const { scrollTo } = useStage(); scrollTo(0)`.
 
 ## Rules worth knowing
 
+- Pages are routes in `site/routes.tsx`, not folders in `app/`. The engine
+  renders every page itself through `app/(pages)/[[...slug]]`: a page folder
+  added to `app/` bypasses it (no transitions, no stage).
 - The document never scrolls; each page scrolls inside its own stage.
 - `position: fixed` inside a page isn't fixed (stages are transformed). Render
   fixed UI through a portal in `components/shell/app-shell.tsx`.

@@ -5,7 +5,8 @@ from one of three entry points and configures the rest in `site/`.
 
 | Import from | For |
 | --- | --- |
-| `@/transition` | what every site uses: the provider, stages, page hooks, `defineSite` |
+| `@/transition` | what every site uses: the provider, stages, page hooks, `defineSite`, `defineTransition` |
+| `@/transition/presets` | ready-made transitions: `fade`, `slide`, `lift`, `curtain`, `uncover` |
 | `@/transition/advanced` | custom work: layers, groups, the viewport (menus, sheets), takeovers, modals, the intro gate |
 | `@/transition/server` | route helpers for server code in `app/` (no client components attached) |
 
@@ -15,19 +16,24 @@ from one of three entry points and configures the rest in `site/`.
 index.ts          front door
 advanced.ts       second door
 server.ts         server-safe route helpers
-hooks.ts          page hooks: useStage, useStageGSAP, useStageIntro, useStageScroll, useIntroHold
-define.ts         defineSite, defineTransitions, defineStage, defineLayers, defineGroup
+hooks.ts          page hooks: useStageGSAP (and its intro mode), useIntroHold
+define.ts         defineSite, defineTransition(s), defineStage, defineLayers, defineGroup
 types.ts          public types
 motion.ts         reduced motion and the built-in crossfade
 shared.ts         shared elements (moving to a recipe)
 
+presets/          ready-made transitions, one per file (plain GSAP: copy to change)
+  utils.ts          optionalLayer, settle, tidy: what the presets share
+
 core/             how it works inside
   provider.tsx      TransitionProvider: holds the stack, works out each navigation
+  site.ts           the site config with its defaults filled in
+  defaults.tsx      the default stage (overlay and curtain layers) and 404 page
   navigation.ts     what a navigation is; how the stack changes (the reducer)
   routing.ts        matching paths to routes, params, titles, transition rules
   stages.tsx        <Stages>: the viewport and every mounted page
   stage.tsx         one page: wires the pieces below, runs enter / exit
-  stage-context.ts  what a page knows about its stage (useStage)
+  stage-context.ts  what a page knows about its stage (useStage, scrollTo)
   stage-reveal.ts   the moment a page's intro may start
   stage-scroll.ts   smooth scroll per page, and Back/Forward positions
   stage-modals.ts   modals inside a page lock it
@@ -41,6 +47,20 @@ ui/               pieces sites render or call
   viewport.tsx      useViewport, useViewportModal, useNavigationStart, useNavigationTakeover
   focus.ts          modal focus handling (internal)
 ```
+
+## Defaults
+
+`defineSite({ routes })` is a complete site. Everything else is optional:
+
+| Option | Default |
+| --- | --- |
+| `transitions` | none of your own; the `fade` preset is always there as "fade" |
+| `defaultTransition` | `"fade"` |
+| `stage` | a stage in the page colour, with the `overlay` and `curtain` layers the presets use |
+| `notFound` | a plain "Page not found" with a link home |
+| a route's `label` | made from its path (`/about-us` → "About us") |
+| a transition's `exit` | none: the old page waits under the new one |
+| `smoothScroll` | on (Lenis); `false` for native scrolling |
 
 ## One navigation, in order
 

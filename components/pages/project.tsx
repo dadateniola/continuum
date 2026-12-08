@@ -10,48 +10,55 @@ import Picture from "@/components/ui/picture";
 import { Lines } from "@/components/motion/lines";
 import { useReveals } from "@/components/motion/reveals";
 import { gsap } from "@/lib/gsap";
-import { useStageGSAP, useStageIntro, useStageScroll } from "@/transition";
+import { useStage, useStageGSAP } from "@/transition";
 import { PROJECTS, getProject, getNextProject, projectNumber } from "./data";
 
 const ProjectPage = ({ params }: RouteComponentProps) => {
   const project = getProject(params.slug)!;
   const next = getNextProject(project.slug);
-  const { scrollTo } = useStageScroll();
+  const { scrollTo } = useStage();
 
   // Intro: the title rises as the hero lands (shared element) or the page
   // lifts in. On first load the hero opens too: nothing flew into it.
-  useStageIntro(({ q, enteredWith }) => {
-    const timeline = gsap
-      .timeline()
-      .from(q("[data-title] [data-line]"), {
-        yPercent: 110,
-        duration: 1.4,
-        stagger: 0.08,
-        ease: "expo.out",
-      })
-      .from(
-        q("[data-intro-fade]"),
-        { y: 16, opacity: 0, duration: 1.1, stagger: 0.05, ease: "expo.out" },
-        0.25,
-      );
-
-    if (enteredWith === null) {
-      timeline
-        .fromTo(
-          q("[data-hero-frame]"),
-          { clipPath: "inset(0% 0% 100% 0%)" },
-          { clipPath: "inset(0% 0% 0% 0%)", duration: 1.5, ease: "expo.inOut" },
-          0,
-        )
+  useStageGSAP(
+    ({ q, enteredWith }) => {
+      const timeline = gsap
+        .timeline()
+        .from(q("[data-title] [data-line]"), {
+          yPercent: 110,
+          duration: 1.4,
+          stagger: 0.08,
+          ease: "expo.out",
+        })
         .from(
-          q("[data-hero-frame] img"),
-          { scale: 1.3, duration: 2, ease: "expo.out" },
-          0.2,
+          q("[data-intro-fade]"),
+          { y: 16, opacity: 0, duration: 1.1, stagger: 0.05, ease: "expo.out" },
+          0.25,
         );
-    }
 
-    return timeline;
-  });
+      if (enteredWith === null) {
+        timeline
+          .fromTo(
+            q("[data-hero-frame]"),
+            { clipPath: "inset(0% 0% 100% 0%)" },
+            {
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 1.5,
+              ease: "expo.inOut",
+            },
+            0,
+          )
+          .from(
+            q("[data-hero-frame] img"),
+            { scale: 1.3, duration: 2, ease: "expo.out" },
+            0.2,
+          );
+      }
+
+      return timeline;
+    },
+    { intro: true },
+  );
 
   useReveals();
 

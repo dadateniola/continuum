@@ -3,14 +3,14 @@
 import Link from "next/link";
 
 // Imports
-import { useStageScroll } from "@/transition";
+import { useStage } from "@/transition";
 import { ui } from "@/components/shell/ui-store";
 import { STUDIO } from "@/components/pages/data";
 import { LocalTime } from "@/components/ui/local-time";
 
 /** The end of every page: an invitation (opens contact), then the details. */
 export const Footer = () => {
-  const { scrollTo } = useStageScroll();
+  const { scrollTo } = useStage();
 
   return (
     <footer className="gutter bg-ink text-paper pt-28 md:pt-40 pb-6 md:pb-8">

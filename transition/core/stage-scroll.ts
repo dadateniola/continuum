@@ -101,3 +101,36 @@ export const useSmoothScrollRunning = (
     else lenis.stop();
   }, [lenisRef, isRunning]);
 };
+
+/** Where `scrollTo` can go: a position in pixels, or an element in the page. */
+export type ScrollTarget = number | HTMLElement;
+
+/**
+ * Scrolls one page: through its Lenis when it has one (smooth, and Lenis
+ * stays in step), else natively (instant under reduced motion).
+ */
+export const scrollStage = (
+  lenis: Lenis | null,
+  scroller: HTMLElement | null,
+  target: ScrollTarget,
+  options?: { immediate?: boolean },
+) => {
+  if (lenis) return lenis.scrollTo(target, options);
+  if (!scroller) return;
+
+  const top =
+    typeof target === "number"
+      ? target
+      : target.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop;
+
+  scroller.scrollTo({
+    top,
+    behavior:
+      options?.immediate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+  });
+};

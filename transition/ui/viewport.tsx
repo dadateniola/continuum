@@ -10,6 +10,7 @@ import type { Navigation } from "../core/navigation";
 
 // Imports
 import { useEffect, useEffectEvent, useMemo, useRef } from "react";
+import { gsap } from "@/lib/gsap";
 import { useTransitionEngine } from "../core/provider";
 import { getViewportElements } from "../core/elements";
 import { useModalFocus, type ModalOptions } from "./focus";
@@ -87,7 +88,8 @@ export const useNavigationTakeover = (
           return latest.current.order;
         },
         enter: (els, ctx) => latest.current.enter(els, ctx),
-        exit: (els, ctx, done) => latest.current.exit(els, ctx, done),
+        exit: (els, ctx, done) =>
+          latest.current.exit?.(els, ctx, done) ?? gsap.timeline(),
         interrupt: (els, ctx) => latest.current.interrupt?.(els, ctx),
       },
     });

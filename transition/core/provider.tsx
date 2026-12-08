@@ -18,6 +18,7 @@ import {
 
 // Types
 import type { SiteConfig } from "../types";
+import type { ResolvedSite } from "./site";
 import type {
   Takeover,
   EngineState,
@@ -27,6 +28,7 @@ import type {
 
 // Imports
 import { cn } from "@/utils/cn";
+import { resolveSite } from "./site";
 import { useIntroGate } from "./intro-gate";
 import { createTransitionContext } from "./routing";
 import {
@@ -39,7 +41,8 @@ import {
 type EngineContextValue = {
   state: EngineState;
   dispatch: React.Dispatch<EngineAction>;
-  site: SiteConfig;
+  /** The site config, with its defaults filled in. */
+  site: ResolvedSite;
   /** Where stages portal their screen layers (null until the host mounts). */
   screenHost: HTMLElement | null;
   setScreenHost: (element: HTMLElement | null) => void;
@@ -69,13 +72,15 @@ const EngineContext = createContext<EngineContextValue | null>(null);
 
 // Provider
 export const TransitionProvider = ({
-  site,
+  site: config,
   children,
 }: {
   site: SiteConfig;
   children: React.ReactNode;
 }) => {
   const pathname = usePathname();
+  // Defaults filled in once (a stable object: stages memoise on it)
+  const site = useMemo(() => resolveSite(config), [config]);
   const [state, dispatch] = useReducer(
     engineReducer,
     pathname,

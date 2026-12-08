@@ -9,7 +9,7 @@ import { Lines } from "@/components/motion/lines";
 import { Footer } from "@/components/layout/footer";
 import { useReveals } from "@/components/motion/reveals";
 import { gsap } from "@/lib/gsap";
-import { useStageGSAP, useStageIntro } from "@/transition";
+import { useStageGSAP } from "@/transition";
 import { PHOTOS, PROJECTS, STUDIO, getProject, projectNumber } from "./data";
 
 // Selected work: which projects, and how each card sits on the grid
@@ -62,31 +62,33 @@ const SERVICES = [
 
 const HomePage = () => {
   // Intro: the headline rises line by line as the hero image opens
-  useStageIntro(({ q }) =>
-    gsap
-      .timeline()
-      .from(q("[data-hero] [data-line]"), {
-        yPercent: 110,
-        duration: 1.5,
-        stagger: 0.09,
-        ease: "expo.out",
-      })
-      .from(
-        q("[data-hero-fade]"),
-        { y: 20, opacity: 0, duration: 1.2, stagger: 0.06, ease: "expo.out" },
-        0.35,
-      )
-      .fromTo(
-        q("[data-hero-image]"),
-        { clipPath: "inset(100% 0% 0% 0%)" },
-        { clipPath: "inset(0% 0% 0% 0%)", duration: 1.6, ease: "expo.inOut" },
-        0.15,
-      )
-      .from(
-        q("[data-hero-image] img"),
-        { scale: 1.35, duration: 2.2, ease: "expo.out" },
-        0.35,
-      ),
+  useStageGSAP(
+    ({ q }) =>
+      gsap
+        .timeline()
+        .from(q("[data-hero] [data-line]"), {
+          yPercent: 110,
+          duration: 1.5,
+          stagger: 0.09,
+          ease: "expo.out",
+        })
+        .from(
+          q("[data-hero-fade]"),
+          { y: 20, opacity: 0, duration: 1.2, stagger: 0.06, ease: "expo.out" },
+          0.35,
+        )
+        .fromTo(
+          q("[data-hero-image]"),
+          { clipPath: "inset(100% 0% 0% 0%)" },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: 1.6, ease: "expo.inOut" },
+          0.15,
+        )
+        .from(
+          q("[data-hero-image] img"),
+          { scale: 1.35, duration: 2.2, ease: "expo.out" },
+          0.35,
+        ),
+    { intro: true },
   );
 
   // Scroll reveals marked in the markup

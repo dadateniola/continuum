@@ -6,7 +6,8 @@
 import type { TransitionName } from "./transitions";
 
 // Imports
-import { defineGroup, type RouteDefinition } from "@/transition";
+import type { RouteDefinition } from "@/transition";
+import { defineGroup } from "@/transition/advanced";
 
 // Pages
 import HomePage from "@/components/pages/home";

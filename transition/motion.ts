@@ -3,7 +3,8 @@
 // resolved transition for the site's `reducedMotion` one, or this crossfade.
 
 // Types
-import type { PageTransition, SiteConfig } from "./types";
+import type { PageTransition } from "./types";
+import type { ResolvedSite } from "./core/site";
 
 // Imports
 import { gsap } from "@/lib/gsap";
@@ -18,7 +19,8 @@ export const prefersReducedMotion = () =>
 
 /**
  * Built-in fallback: the new page fades in over the old one, nothing moves.
- * The old page just waits underneath and is removed once the new one is in.
+ * The old page just waits underneath (no exit) and is removed once the new
+ * one is in.
  */
 export const crossfade: PageTransition = {
   enter: ({ stage }) =>
@@ -30,14 +32,13 @@ export const crossfade: PageTransition = {
   // Cut off half faded: finish fading in under whatever comes next.
   interrupt: ({ stage }) =>
     gsap.to(stage, { opacity: 1, duration: 0.15, ease: "power1.out" }),
-  exit: () => gsap.timeline(),
 };
 
 /**
  * The transition object for a stored name: the site's, the built-in
  * crossfade, or the site's default if the name is unknown.
  */
-export const getTransition = (site: SiteConfig, name: string) =>
+export const getTransition = (site: ResolvedSite, name: string) =>
   site.transitions[name] ??
   (name === REDUCED_MOTION ? crossfade : undefined) ??
   site.transitions[site.defaultTransition];

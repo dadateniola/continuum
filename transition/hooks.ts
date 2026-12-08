@@ -1,6 +1,8 @@
 "use client";
 
-// The hooks pages (and shell UI) use to talk to the engine.
+// The hooks pages (and shell UI) use to talk to the engine. useStage and
+// useStageGSAP are public; useStageLayoutEffect is the engine's own;
+// useIntroHold is in ./advanced.
 
 // Imports
 import { useRef, useCallback, useEffectEvent, useLayoutEffect } from "react";
@@ -12,52 +14,107 @@ import { gsap, ScrollTrigger } from "@/lib/gsap";
 
 export { useStage };
 
+/** What `useStageGSAP`'s callback gets. */
+export type StageGSAPContext = {
+  /** Elements matching a selector inside this page's content. */
+  q: Query;
+  /**
+   * For ScrollTriggers made after the callback returns (in a handler, a
+   * SplitText `onSplit`): adds this page's scroller to their vars.
+   */
+  st: (vars: ScrollTrigger.Vars) => ScrollTrigger.Vars;
+  /** This page's scroller (it scrolls, not the window). */
+  scroller: HTMLDivElement;
+  /**
+   * Transition that brought this page in (null on first load), so an intro
+   * can skip what the transition already did (a shared image landing).
+   */
+  enteredWith: string | null;
+};
+
+type StageGSAPCallback<R> = (ctx: StageGSAPContext) => R;
+
 /**
- * useGSAP scoped to this page. Selector strings in tweens resolve inside the
- * page's content; `q()` does the same when you need the elements themselves.
- * ScrollTriggers created while the callback runs default to this page's
- * scroller. Ones created later (in a callback, a SplitText `onSplit`) need
- * `st()`, which points them at it explicitly.
+ * The one hook for animating inside a page: useGSAP, scoped to it.
+ *
+ * - Selector strings in tweens resolve inside the page's content; `q()`
+ *   returns the elements themselves.
+ * - ScrollTriggers created while the callback runs use this page's scroller.
+ *   Ones created later need `st()`.
+ * - Everything it creates is reverted when the page leaves, or when a
+ *   dependency changes (pass them as the second argument). Return a
+ *   function for anything else to clean up.
+ *
+ * With `{ intro: true }` it's the page's intro: return the animation. It's
+ * built paused before the first paint (its starting state never flashes)
+ * and played once the page is revealed (the transition's `reveal` point, or
+ * the end of its enter). Reduced motion jumps it to the end. On first load,
+ * cover the first paint with a loader that holds the intro (`useIntroHold`).
  *
  * @example
  * useStageGSAP(({ q }) => {
- *   gsap.from(q(".card"), { y: 40, scrollTrigger: { trigger: ".cards" } });
+ *   gsap.from(q(".card"), { y: 40, scrollTrigger: { trigger: q(".cards")[0] } });
  * });
+ *
+ * useStageGSAP(({ q }) => gsap.from(q("h1 span"), { yPercent: 100 }), { intro: true });
  */
-export const useStageGSAP = (
-  callback: (ctx: {
-    st: (vars: ScrollTrigger.Vars) => ScrollTrigger.Vars;
-    q: Query;
-    scroller: HTMLDivElement;
-  }) => void | (() => void),
-  dependencies: unknown[] = [],
-) => {
-  const { scrollerRef, contentRef, q } = useStage();
+export function useStageGSAP(
+  callback: StageGSAPCallback<gsap.core.Animation | void>,
+  config: { intro: true },
+): void;
+export function useStageGSAP(
+  callback: StageGSAPCallback<void | (() => void) | gsap.core.Animation>,
+  config?: unknown[] | { dependencies?: unknown[]; intro?: false },
+): void;
+export function useStageGSAP(
+  callback: StageGSAPCallback<unknown>,
+  config: unknown[] | { dependencies?: unknown[]; intro?: boolean } = [],
+) {
+  const { scrollerRef, contentRef, q, onReveal, enteredWith } = useStage();
+  const { dependencies = [], intro = false } = Array.isArray(config)
+    ? { dependencies: config }
+    : config;
 
-  useStageLayoutEffect(() => {
-    const scroller = scrollerRef.current!;
-    let cleanup: void | (() => void);
+  useStageLayoutEffect(
+    () => {
+      const scroller = scrollerRef.current!;
+      let result: unknown;
 
-    const context = gsap.context(() => {
-      const before = ScrollTrigger.defaults({}).scroller;
-      ScrollTrigger.defaults({ scroller });
-      try {
-        cleanup = callback({
-          st: (vars) => ({ scroller, ...vars }),
-          q,
-          scroller,
+      const context = gsap.context(() => {
+        const before = ScrollTrigger.defaults({}).scroller;
+        ScrollTrigger.defaults({ scroller });
+        try {
+          result = callback({
+            q,
+            st: (vars) => ({ scroller, ...vars }),
+            scroller,
+            enteredWith,
+          });
+        } finally {
+          ScrollTrigger.defaults({ scroller: before });
+        }
+      }, contentRef.current!);
+
+      // An intro waits, paused at its start, until the page is revealed
+      let stopWaiting: (() => void) | undefined;
+      if (intro && result instanceof gsap.core.Animation) {
+        const anim = result.pause(0);
+        stopWaiting = onReveal(() => {
+          if (prefersReducedMotion()) anim.progress(1);
+          else anim.play();
         });
-      } finally {
-        ScrollTrigger.defaults({ scroller: before });
       }
-    }, contentRef.current!);
 
-    return () => {
-      cleanup?.();
-      context.revert();
-    };
-  }, dependencies);
-};
+      return () => {
+        stopWaiting?.();
+        if (typeof result === "function") result();
+        context.revert();
+      };
+    },
+    // An intro is built once
+    intro ? [] : dependencies,
+  );
+}
 
 /**
  * useLayoutEffect for page hooks that need the stage's elements (its
@@ -90,88 +147,8 @@ export const useStageLayoutEffect = (
 };
 
 /**
- * A page's intro: built paused before the first paint (so its starting
- * state never flashes), played when the page is revealed (see `onReveal`).
- * Selector strings resolve inside the page. Reduced motion jumps to the end.
- * Return the animation; everything it set is reverted on unmount.
- *
- * On first load the server HTML is painted before this runs, so the intro's
- * starting state would flash in: cover the first paint with a loader that
- * holds the intro (`useIntroHold`).
- *
- * @example
- * useStageIntro(({ q }) =>
- *   gsap.timeline().from(q("h1 span"), { yPercent: 100, stagger: 0.08 }),
- * );
- */
-export const useStageIntro = (
-  build: (ctx: {
-    q: Query;
-    /** See `useStage().enteredWith`. */
-    enteredWith: string | null;
-  }) => gsap.core.Animation | void,
-) => {
-  const { contentRef, onReveal, q, enteredWith } = useStage();
-
-  useStageLayoutEffect(() => {
-    let anim: gsap.core.Animation | void;
-    const context = gsap.context(() => {
-      anim = build({ q, enteredWith });
-      anim?.pause(0);
-    }, contentRef.current!);
-
-    const stop = onReveal(() => {
-      if (!anim) return;
-      if (prefersReducedMotion()) anim.progress(1);
-      else anim.play();
-    });
-
-    return () => {
-      stop();
-      context.revert();
-    };
-  }, []);
-};
-
-/**
- * This page's scroll: its scroller element and smooth scroll instance (read
- * them in effects and handlers). `scrollTo` uses Lenis when there is one.
- *
- * @example
- * const { scrollTo } = useStageScroll();
- * <button onClick={() => scrollTo(0)}>Back to top</button>
- */
-export const useStageScroll = () => {
-  const { scrollerRef, lenisRef } = useStage();
-
-  const scrollTo = useCallback(
-    (target: number | HTMLElement, options?: { immediate?: boolean }) => {
-      const lenis = lenisRef.current;
-      if (lenis) return lenis.scrollTo(target, options);
-
-      const scroller = scrollerRef.current;
-      if (!scroller) return;
-      const top =
-        typeof target === "number"
-          ? target
-          : target.getBoundingClientRect().top -
-            scroller.getBoundingClientRect().top +
-            scroller.scrollTop;
-      scroller.scrollTo({
-        top,
-        behavior:
-          options?.immediate || prefersReducedMotion() ? "auto" : "smooth",
-      });
-    },
-    [lenisRef, scrollerRef],
-  );
-
-  return { scrollerRef, lenisRef, scrollTo };
-};
-
-/**
  * For a loader covering the first paint: holds the first page's intro
- * (`useStageIntro`) from mount until the returned `release()` is called, or
+ * (`useStageGSAP(…, { intro: true })`) from mount until the returned `release()` is called, or
  * the loader unmounts. Call release when the page starts to show (the loader
  * begins to lift), so the intro plays as it's uncovered.
  *

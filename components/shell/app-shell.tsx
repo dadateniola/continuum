@@ -7,7 +7,8 @@ import { Menu } from "@/components/navbar/menu";
 import { Loader } from "@/components/loader/loader";
 import { Contact } from "@/components/contact/contact";
 import { DebugPanel } from "@/components/debug/debug-panel";
-import { Stages, ScreenLayerHost, TransitionProvider } from "@/transition";
+import { Stages, TransitionProvider } from "@/transition";
+import { ScreenLayerHost } from "@/transition/advanced";
 
 // Client boundary: the site config holds functions, which can't be passed
 // from a server layout.

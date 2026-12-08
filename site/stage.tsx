@@ -3,13 +3,15 @@
 
 // Imports
 import { routes } from "./routes";
+import { useStage } from "@/transition";
 import { matchRoute } from "@/transition/server";
-import { defineLayers, defineStage, useStage } from "@/transition";
+import { defineLayers, defineStage } from "@/transition/advanced";
 
 // Layers: names first, so `layer("…")` is typo-safe and autocompleted.
 // Each becomes `layers.<name>` in every transition, whether it's rendered by
 // Layers (inside the stage) or ScreenLayers (above every stage).
-const layers = defineLayers(["overlay", "curtain"]);
+// `overlay` and `curtain` are the layers the presets use.
+const layers = defineLayers(["overlay", "curtain", "titleCurtain"]);
 const { layer } = layers;
 
 // Viewport layers: inside the viewport, above every page. They're
@@ -35,6 +37,12 @@ const StageLayers = () => {
         aria-hidden
         className="absolute inset-0 bg-black opacity-0 pointer-events-none"
       />
+      {/* The curtain preset's panel: hidden until it rises */}
+      <div
+        {...layer("curtain")}
+        aria-hidden
+        className="absolute inset-0 invisible bg-ink pointer-events-none"
+      />
     </>
   );
 };
@@ -42,7 +50,7 @@ const StageLayers = () => {
 /**
  * Rendered for every page into <ScreenLayerHost /> (above every stage and the
  * navbar). Hidden until a transition shows it; reverted to hidden once the
- * page is in. The curtain names the page you're going to.
+ * page is in. The title curtain names the page you're going to.
  */
 const ScreenLayers = () => {
   const { path } = useStage();
@@ -50,7 +58,7 @@ const ScreenLayers = () => {
 
   return (
     <div
-      {...layer("curtain")}
+      {...layer("titleCurtain")}
       aria-hidden
       className="absolute inset-0 invisible pointer-events-none"
     >

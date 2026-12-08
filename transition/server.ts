@@ -7,6 +7,7 @@ export {
   listPaths,
   fillPath,
   routeTitle,
+  routeLabel,
   createTransitionContext,
   resolveTransition,
 } from "./core/routing";

@@ -12,12 +12,12 @@
 // Imports
 import { useLayoutEffect, useRef } from "react";
 import { gsap } from "@/lib/gsap";
+import { prefersReducedMotion } from "@/transition";
 import {
   useViewport,
   useViewportModal,
   useNavigationStart,
-  prefersReducedMotion,
-} from "@/transition";
+} from "@/transition/advanced";
 
 type PushPanelOptions = {
   isOpen: boolean;

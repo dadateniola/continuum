@@ -5,6 +5,7 @@
 // Types
 import type Lenis from "lenis";
 import type { StageStatus } from "./navigation";
+import type { ScrollTarget } from "./stage-scroll";
 
 // Imports
 import { createContext, useContext } from "react";
@@ -41,15 +42,25 @@ export type StageApi = {
    * Calls back once this page is visible enough for its intro: the
    * transition's `reveal` point, the end of its enter, or (first load) once
    * no loader holds the intro. At once if that's already happened. Use
-   * `useStageIntro` rather than calling it directly.
+   * `useStageGSAP(…, { intro: true })` rather than calling it directly.
    */
   onReveal: (callback: () => void) => () => void;
+  /**
+   * Scrolls this page to a position (px) or an element in it. Uses smooth
+   * scroll when the page has it; `immediate` jumps. For effects and
+   * handlers, not render.
+   *
+   * @example
+   * const { scrollTo } = useStage();
+   * <button onClick={() => scrollTo(0)}>Back to top</button>
+   */
+  scrollTo: (target: ScrollTarget, options?: { immediate?: boolean }) => void;
   /** This page's smooth scroll (null with `smoothScroll: false`). */
   lenisRef: React.RefObject<Lenis | null>;
   /**
-   * Runs `callback` once the stage's own elements exist (at once if they
-   * do). A page's layout effects run before its Stage attaches its refs, so
-   * page hooks wait for this. Returns a cancel function.
+   * Engine use: runs `callback` once the stage's own elements exist (at
+   * once if they do). A page's layout effects run before its Stage attaches
+   * its refs; `useStageGSAP` waits for this.
    */
   whenMounted: (callback: () => void) => () => void;
   stageRef: React.RefObject<HTMLDivElement | null>;

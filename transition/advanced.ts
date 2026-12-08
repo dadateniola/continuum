@@ -21,6 +21,7 @@ export {
 export { useIntroHold } from "./hooks";
 export { REDUCED_MOTION } from "./motion";
 
+export type { ResolvedSite } from "./core/site";
 export type {
   LayerSet,
   LayerProps,

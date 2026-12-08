@@ -17,6 +17,7 @@ import {
 
 // Types
 import type { StageEntry, StageStatus } from "./navigation";
+import type { EnterContext } from "../types";
 import type { StageApi, Query } from "./stage-context";
 
 // Imports
@@ -24,7 +25,6 @@ import { cn } from "@/utils/cn";
 import { createPortal } from "react-dom";
 import { useTransitionEngine } from "./provider";
 import { prefersReducedMotion } from "../motion";
-import { cancelFlights } from "../shared";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { StageContext } from "./stage-context";
 import { useMountQueue } from "./mount-queue";
@@ -32,6 +32,7 @@ import { useStageModals } from "./stage-modals";
 import { useStageReveal } from "./stage-reveal";
 import { collectLayers, getViewportElements } from "./elements";
 import {
+  scrollStage,
   rememberScroll,
   useScrollRestore,
   useSmoothScroll,
@@ -156,12 +157,18 @@ export const Stage = ({
 
     const transition = navigation.definition;
     const anims: gsap.core.Animation[] = [];
+    /** What the enter asked to run when it stops (`ctx.onEnd`). */
+    const endCallbacks: (() => void)[] = [];
 
     // Contexts are scoped to the stage: selector strings ("h1") passed to
     // gsap inside a transition only match inside this stage.
     if (status === "entering") {
+      const ctx: EnterContext = {
+        ...navigation.ctx,
+        onEnd: (callback) => endCallbacks.push(callback),
+      };
       const context = gsap.context(() => {
-        anims.push(transition.enter(els, navigation.ctx));
+        anims.push(transition.enter(els, ctx));
       }, stage);
 
       // Reverted once the page is active. Not a takeover's: it moves UI
@@ -194,15 +201,17 @@ export const Stage = ({
           if (cleanup) anims.push(cleanup);
         }
 
-        const exit = transition.exit(
-          els,
-          {
-            ...navigation.ctx,
-            interrupted,
-            enteredWith: enteredBy?.transition ?? null,
-          },
-          () => dispatch({ type: "EXITED", id }),
-        );
+        // No exit: the page waits as it is (an empty timeline ends at once)
+        const exit =
+          transition.exit?.(
+            els,
+            {
+              ...navigation.ctx,
+              interrupted,
+              enteredWith: enteredBy?.transition ?? null,
+            },
+            () => dispatch({ type: "EXITED", id }),
+          ) ?? gsap.timeline();
         anims.push(exit);
 
         // A page leaving above the new one ("under") is removed once its
@@ -212,11 +221,11 @@ export const Stage = ({
     }
 
     // Kill (not revert) on status change or unmount: the next animation
-    // continues from wherever this one left the stage. Shared element
-    // flights into this page end with its enter.
+    // continues from wherever this one left the stage. An enter stopping
+    // (finished, cut off, or undone) runs its onEnd callbacks.
     return () => {
       anims.forEach((anim) => anim.kill());
-      if (status === "entering") cancelFlights(stage);
+      endCallbacks.forEach((callback) => callback());
     };
   }, [
     status,
@@ -285,6 +294,13 @@ export const Stage = ({
     [],
   );
 
+  // Reads the refs only when called, like q.
+  const scrollTo = useCallback<StageApi["scrollTo"]>(
+    (target, options) =>
+      scrollStage(lenisRef.current, scrollerRef.current, target, options),
+    [lenisRef],
+  );
+
   const api = useMemo<StageApi>(
     () => ({
       id,
@@ -295,6 +311,7 @@ export const Stage = ({
       registerModal,
       enteredWith: enteredBy?.transition ?? null,
       onReveal,
+      scrollTo,
       lenisRef,
       whenMounted,
       stageRef,
@@ -311,6 +328,7 @@ export const Stage = ({
       registerModal,
       enteredBy,
       onReveal,
+      scrollTo,
       lenisRef,
       whenMounted,
       q,

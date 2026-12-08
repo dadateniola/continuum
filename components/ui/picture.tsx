@@ -5,7 +5,7 @@ import { useState } from "react";
 
 // Imports
 import { cn } from "@/utils/cn";
-import { shared } from "@/transition";
+import { shared } from "@/transition/shared";
 
 type PictureProps = {
   src: string;

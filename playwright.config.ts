@@ -9,6 +9,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3230;
+/** The level 0 site (tests/minimal-site): only routes, every default on. */
+const MINIMAL_PORT = 3232;
+const MINIMAL = "tests/minimal-site";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -31,7 +34,7 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 900 },
       },
-      testIgnore: /mobile\.spec/,
+      testIgnore: /mobile\.spec|minimal\.spec/,
     },
     {
       name: "reduced-motion",
@@ -40,20 +43,38 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         contextOptions: { reducedMotion: "reduce" },
       },
-      testIgnore: /mobile\.spec/,
+      testIgnore: /mobile\.spec|minimal\.spec/,
     },
     {
       name: "mobile",
       use: { ...devices["Pixel 7"] },
       testMatch: /mobile\.spec/,
     },
+    {
+      name: "minimal",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        baseURL: `http://localhost:${MINIMAL_PORT}`,
+      },
+      testMatch: /minimal\.spec/,
+    },
   ],
-  webServer: {
-    command: `npm run build && npm run start -- -p ${PORT}`,
-    url: `http://localhost:${PORT}`,
-    // The debug panel's Spam button is part of the tests
-    env: { NEXT_PUBLIC_DEBUG_PANEL: "true", NEXT_TELEMETRY_DISABLED: "1" },
-    reuseExistingServer: !process.env.CI,
-    timeout: 300_000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npm run start -- -p ${PORT}`,
+      url: `http://localhost:${PORT}`,
+      // The debug panel's Spam button is part of the tests
+      env: { NEXT_PUBLIC_DEBUG_PANEL: "true", NEXT_TELEMETRY_DISABLED: "1" },
+      reuseExistingServer: !process.env.CI,
+      timeout: 300_000,
+    },
+    {
+      command: `npx next build ${MINIMAL} && npx next start ${MINIMAL} -p ${MINIMAL_PORT}`,
+      url: `http://localhost:${MINIMAL_PORT}`,
+      env: { NEXT_TELEMETRY_DISABLED: "1" },
+      reuseExistingServer: !process.env.CI,
+      timeout: 300_000,
+    },
+  ],
 });

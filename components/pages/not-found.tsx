@@ -4,17 +4,19 @@ import Link from "next/link";
 
 // Imports
 import { gsap } from "@/lib/gsap";
-import { useStageIntro } from "@/transition";
+import { useStageGSAP } from "@/transition";
 import { Lines } from "@/components/motion/lines";
 
 const NotFound = () => {
-  useStageIntro(({ q }) =>
-    gsap.from(q("[data-line]"), {
-      yPercent: 110,
-      duration: 1.4,
-      stagger: 0.08,
-      ease: "expo.out",
-    }),
+  useStageGSAP(
+    ({ q }) =>
+      gsap.from(q("[data-line]"), {
+        yPercent: 110,
+        duration: 1.4,
+        stagger: 0.08,
+        ease: "expo.out",
+      }),
+    { intro: true },
   );
 
   return (

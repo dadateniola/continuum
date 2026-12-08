@@ -63,10 +63,25 @@ export const listPaths = (routes: RouteDefinition[]) =>
       : [route.path],
   );
 
-export const routeTitle = ({ route, params }: RouteMatch) =>
-  typeof route.title === "function"
-    ? route.title(params)
-    : (route.title ?? route.label);
+/**
+ * A route's label, or one made from its path when it has none: the last
+ * segment, params filled in, dashes as spaces ("/about-us" → "About us",
+ * "/" → "Home").
+ */
+export const routeLabel = ({ route, params }: RouteMatch) => {
+  if (route.label) return route.label;
+
+  const last = segments(fillPath(route.path, params)).at(-1);
+  if (!last) return "Home";
+
+  const words = last.replace(/[-_]+/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+export const routeTitle = (match: RouteMatch) =>
+  typeof match.route.title === "function"
+    ? match.route.title(match.params)
+    : (match.route.title ?? routeLabel(match));
 
 const pageInfo = (site: SiteConfig, path: string): PageInfo => {
   const match = matchRoute(site.routes, path);
@@ -98,15 +113,19 @@ export const createTransitionContext = (
   };
 };
 
-/** Which transition drives a navigation. */
+/** The transition a site uses when it doesn't name a default. */
+export const DEFAULT_TRANSITION = "fade";
+
+/**
+ * Which transition drives a navigation, by name: the site's pair rule, then
+ * the destination route's, then the default.
+ */
 export const resolveTransition = (site: SiteConfig, ctx: TransitionContext) => {
-  const name =
+  const name: string =
     site.resolveTransition?.(ctx) ??
     ctx.to.route?.transition ??
-    site.defaultTransition;
+    site.defaultTransition ??
+    DEFAULT_TRANSITION;
 
-  const transition =
-    site.transitions[name] ?? site.transitions[site.defaultTransition];
-
-  return { name, transition };
+  return { name };
 };

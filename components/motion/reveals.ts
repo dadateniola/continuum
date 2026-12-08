@@ -13,7 +13,7 @@
 //   data-parallax          the image drifts slower than the page
 //                          (Picture's `parallax` prop)
 //
-// Above the fold belongs to the page's intro (useStageIntro), not here.
+// Above the fold belongs to the page's intro (useStageGSAP with `intro`), not here.
 // A reveal already on screen when the page arrives waits for the page to be
 // revealed (the same moment its intro starts), so it never plays unseen
 // behind the transition. Reduced motion: nothing is hidden, nothing moves.

@@ -21,12 +21,14 @@
 //   the content (which can be much taller).
 
 // Types
-import type { StageElements, TransitionContext } from "@/transition";
+import type { TransitionContext } from "@/transition";
 
 // Imports
 import { stage } from "./stage";
 import { gsap } from "@/lib/gsap";
-import { defineTransitions, findSharedPair, flyShared } from "@/transition";
+import { defineTransitions } from "@/transition";
+import { fade, slide, lift, curtain, uncover } from "@/transition/presets";
+import { flyShared, cancelFlights, findSharedPair } from "@/transition/shared";
 
 // Helpers
 // Last pointer-down, so radial effects can start where the user clicked.
@@ -72,52 +74,15 @@ const settle = (overrides: gsap.TweenVars = {}): gsap.TweenVars => ({
   ...overrides,
 });
 
-// Lift: the default. The new page opens upwards from the bottom edge (a clip),
-// its content rising a little slower inside it; the old page drifts up and
-// darkens underneath. Going back up the page list, everything runs the other
-// way. Shared by `shared` as its fallback.
+// Lift's timing, for the shared transition's exit (lift itself is a preset)
 const LIFT = { duration: 1.2, ease: "expo.inOut" };
-
-const liftEnter = (
-  { stage, scroller }: Pick<StageElements, "stage" | "scroller">,
-  { direction }: TransitionContext,
-) =>
-  gsap
-    .timeline({ defaults: LIFT })
-    .fromTo(
-      stage,
-      {
-        clipPath:
-          direction === 1 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)",
-      },
-      { clipPath: "inset(0% 0% 0% 0%)" },
-      0,
-    )
-    .fromTo(scroller, { yPercent: 30 * direction }, { yPercent: 0 }, 0);
-
-/** Finishes a cut-off lift: fully open, content back in place. */
-const settleLift = ({ stage, scroller }: StageElements) =>
-  gsap
-    .timeline({ defaults: tidy() })
-    .to(stage, { clipPath: "inset(0% 0% 0% 0%)" }, 0)
-    .to(scroller, { yPercent: 0 }, 0);
 
 export const transitions = defineTransitions(stage, {
   // Family 0 — the demo site's own ------------------------------------------
 
-  lift: {
-    enter: liftEnter,
-    // The new page's intro starts as it's half open
-    reveal: 0.65,
-    // Cut off mid-way: open fully under whatever comes next
-    interrupt: (els) => settleLift(els),
-    exit: ({ stage, scroller, layers }, { direction }) =>
-      gsap
-        .timeline({ defaults: LIFT })
-        .to(stage, settle(), 0)
-        .to(scroller, { yPercent: -15 * direction }, 0)
-        .to(layers.overlay, { opacity: 0.55 }, 0),
-  },
+  // The default: the lift preset. The new page opens upwards from the bottom
+  // edge, its content rising slower; the old page drifts up and darkens.
+  lift,
 
   // Shared element: an image on the old page (a card, the next-case band)
   // flies into its place on the new one (the project hero), above everything,
@@ -126,7 +91,11 @@ export const transitions = defineTransitions(stage, {
   shared: {
     enter: (els, ctx) => {
       const pair = findSharedPair(els);
-      if (!pair) return liftEnter(els, ctx);
+      if (!pair) return lift.enter(els, ctx);
+
+      // The flying copy lives outside the page: drop it if this enter stops
+      // before landing (cut off, or undone in Strict Mode).
+      ctx.onEnd(() => cancelFlights(els.stage));
 
       return gsap
         .timeline()
@@ -141,8 +110,11 @@ export const transitions = defineTransitions(stage, {
     reveal: 0.7,
     // Cut off: finish fading in, or opening if it lifted (the engine drops
     // the flight)
-    interrupt: (els) =>
-      settleLift(els).to(els.stage, { opacity: 1, ...tidy() }, 0),
+    interrupt: ({ stage, scroller }) =>
+      gsap
+        .timeline({ defaults: tidy() })
+        .to(stage, { clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }, 0)
+        .to(scroller, { yPercent: 0 }, 0),
     // The old page barely moves (the image is leaving it), and darkens
     exit: ({ stage, scroller, layers }, { direction }) =>
       gsap
@@ -152,11 +124,18 @@ export const transitions = defineTransitions(stage, {
         .to(layers.overlay, { opacity: 0.45 }, 0),
   },
 
+  // The engine's presets (@/transition/presets), for the debug panel -------
+  // They use the stage's `overlay` and `curtain` layers (stage.tsx).
+  fade,
+  slide,
+  curtain,
+  uncover,
+
   // The original library: kept for the debug panel's override --------------
 
   // New page slides up from the bottom; old page scales back and darkens
   // underneath (overlay layer, see stage.tsx).
-  slide: {
+  scaleBack: {
     enter: ({ stage }) =>
       gsap.fromTo(
         stage,
@@ -382,9 +361,9 @@ export const transitions = defineTransitions(stage, {
   // Panels in the destination site's colours rise from the bottom, the new
   // page appears underneath once covered, the site name rises in and out,
   // then the panels leave through the top. Neither page moves.
-  curtain: {
+  titleCurtain: {
     enter: ({ stage, layers }) => {
-      const q = gsap.utils.selector(layers.curtain);
+      const q = gsap.utils.selector(layers.titleCurtain);
       const panels = q("[data-curtain-panel]");
 
       return (
@@ -393,7 +372,7 @@ export const transitions = defineTransitions(stage, {
           // Hidden before the first paint (a timeline's set waits for the
           // next tick otherwise).
           .set(stage, { autoAlpha: 0, immediateRender: true })
-          .set(layers.curtain, { autoAlpha: 1 })
+          .set(layers.titleCurtain, { autoAlpha: 1 })
           .fromTo(
             panels,
             { yPercent: 100 },
@@ -425,7 +404,7 @@ export const transitions = defineTransitions(stage, {
     // (quickly), uncovering whatever comes next. A newer curtain, if any, is
     // already above this one.
     interrupt: ({ layers }) => {
-      const q = gsap.utils.selector(layers.curtain);
+      const q = gsap.utils.selector(layers.titleCurtain);
       return gsap
         .timeline({ defaults: tidy() })
         .to(q("[data-curtain-line]"), { yPercent: -110 }, 0)

@@ -116,6 +116,17 @@ export type TransitionContext<T extends string = string> = {
 
 export type TransitionOrder = "over" | "under";
 
+/** What `enter` gets: the navigation, plus a hook for its own clean-up. */
+export type EnterContext<T extends string = string> = TransitionContext<T> & {
+  /**
+   * Runs `callback` when this enter stops, for any reason: it finished, it
+   * was cut off by a newer navigation, or (dev) Strict Mode undid it. For
+   * things the enter made outside the stage, which the engine can't revert
+   * (a flying copy of an image, a listener).
+   */
+  onEnd(callback: () => void): void;
+};
+
 /** What `exit` gets: the navigation, plus how this page got here. */
 export type ExitContext<T extends string = string> = TransitionContext<T> & {
   /**
@@ -129,6 +140,8 @@ export type ExitContext<T extends string = string> = TransitionContext<T> & {
 
 /**
  * One transition = how the incoming page enters + how the outgoing page exits.
+ * Write one with `defineTransition`, or import a preset from
+ * `@/transition/presets`.
  *
  * Rules:
  * - `exit` must use `to()` (never `fromTo()`) so it continues from wherever
@@ -153,8 +166,13 @@ export type PageTransition<N extends string = string> = {
    * uncovers it (card swipe, reveal).
    */
   order?: TransitionOrder;
-  enter(els: StageElements<N>, ctx: TransitionContext): gsap.core.Animation;
-  exit(
+  enter(els: StageElements<N>, ctx: EnterContext): gsap.core.Animation;
+  /**
+   * Optional. Without it the old page waits, unmoved, until it's removed
+   * (once the new page has entered over it). "under" transitions need one:
+   * it's what uncovers the new page.
+   */
+  exit?(
     els: StageElements<N>,
     ctx: ExitContext,
     done: () => void,
@@ -171,7 +189,8 @@ export type PageTransition<N extends string = string> = {
   ): gsap.core.Animation | void;
   /**
    * Seconds into `enter` when the new page is visible enough for its own
-   * intro to start (`useStageIntro`). Default: when `enter` ends.
+   * intro to start (`useStageGSAP(…, { intro: true })`). Default: when
+   * `enter` ends.
    */
   reveal?: number;
 };
@@ -185,7 +204,11 @@ export type RouteComponentProps = { params: RouteParams };
 export type RouteDefinition<T extends string = string> = {
   /** "/work" or a pattern like "/work/:slug". */
   path: string;
-  label: string;
+  /**
+   * Human name (navbar, debug panel). Optional: defaults to one made from
+   * the path ("/about-us" → "About us", "/" → "Home").
+   */
+  label?: string;
   /** Document title. Defaults to `label`. */
   title?: string | ((params: RouteParams) => string);
   component: ComponentType<RouteComponentProps>;
@@ -222,12 +245,28 @@ export type RouteMatch<T extends string = string> = {
 export type ResolveTransitionContext<T extends string = string> =
   TransitionContext<T>;
 
+/**
+ * The site as the engine sees it. Only `routes` is required: everything else
+ * has a default, so `defineSite({ routes })` is a working site that fades
+ * between pages.
+ */
 export type SiteConfig<N extends string = string, T extends string = string> = {
+  /** Every page, in page order (`ctx.direction` follows it). */
   routes: RouteDefinition<T>[];
-  notFound: ComponentType;
-  stage: StageConfig<N>;
-  transitions: Record<T, PageTransition<N>>;
-  defaultTransition: NoInfer<T>;
+  /** Rendered for unknown paths. Default: a plain "Page not found". */
+  notFound?: ComponentType;
+  /**
+   * Classes and layers for every page's stage (`defineStage`). Default: a
+   * plain stage with the `overlay` and `curtain` layers the presets use.
+   */
+  stage?: StageConfig<N>;
+  /**
+   * The transitions routes and `resolveTransition` can name. The `fade`
+   * preset is always available, under the name "fade".
+   */
+  transitions?: Record<T, PageTransition<N>>;
+  /** Used when nothing else picks one. Default: "fade". */
+  defaultTransition?: NoInfer<T>;
   /**
    * Used instead of every transition when the visitor prefers reduced
    * motion. Default: the engine's built-in crossfade (0.25s, nothing moves).
