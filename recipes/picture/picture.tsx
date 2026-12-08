@@ -24,7 +24,13 @@ import type { PictureSettings } from "./config";
 
 // Imports
 import Image, { getImageProps } from "next/image";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  useRef,
+  useState,
+  useEffect,
+  useEffectEvent,
+  useSyncExternalStore,
+} from "react";
 import { cn } from "@/utils/cn";
 import { useIntroHold } from "@/transition/advanced";
 import { Status } from "./parts/status";
@@ -36,6 +42,16 @@ import { toAspectRatio } from "./utils/ratio";
 import { hasImage, sourceUrl } from "./utils/source";
 import { useImageLoader } from "./hooks/use-image-loader";
 import { parallaxScale, scaleSizes } from "./utils/sizes";
+
+// True once the app has hydrated: false while rendering the server's HTML
+// (and hydrating it), true for anything mounted after (a page navigated to)
+const noSubscribe = () => () => {};
+const useIsHydrated = () =>
+  useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
 
 /**
  * What `parallax` asks for, given the site's defaults. Inner parallax needs
@@ -81,6 +97,7 @@ const Picture = ({
   onReady,
 }: PictureProps) => {
   const settings = usePictureConfig();
+  const isHydrated = useIsHydrated();
   const frameRef = useRef<HTMLDivElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
 
@@ -198,9 +215,13 @@ const Picture = ({
       alt={alt}
       fill
       sizes={imageSizes}
-      preload={preload}
-      // Preloaded means above the fold: never lazy
+      // The preload link only helps in the server's HTML (the first load).
+      // A page navigated to creates its <img> at once: a link added then is a
+      // second request for the same file (Chrome warns it went unused).
+      preload={preload && !isHydrated}
+      // Preloaded means above the fold: never lazy, fetched first
       loading={preload ? "eager" : undefined}
+      fetchPriority={preload ? "high" : undefined}
       {...nextImageProps}
       onLoad={onLoad}
       onError={onError}

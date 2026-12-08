@@ -9,7 +9,7 @@ import { cn } from "@/utils/cn";
 import { Picture } from "@/recipes/picture";
 import { LocalTime } from "@/components/ui/local-time";
 import { ui, useUi } from "@/components/shell/ui-store";
-import { usePushPanel } from "@/components/shell/push-panel";
+import { usePushPanel } from "@/recipes/push-panel/push-panel";
 import { isActiveRoute } from "@/utils/isActiveRoute";
 import { PROJECTS, STUDIO } from "@/components/pages/data";
 

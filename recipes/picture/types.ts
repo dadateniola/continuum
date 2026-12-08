@@ -120,8 +120,9 @@ export type PictureProps = {
   /** Shown instead if `src` fails. If it fails too: the error state. */
   fallbackSrc?: ImageSource;
   /**
-   * Above the fold (a hero, the LCP image): preloaded in the page head and
-   * loaded eagerly. It still fades in, under its placeholder.
+   * Above the fold (a hero, the LCP image): never lazy, fetched first, and
+   * on the first load also preloaded in the page head. It still fades in,
+   * under its placeholder.
    */
   preload?: boolean;
   /**

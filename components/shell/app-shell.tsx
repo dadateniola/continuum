@@ -2,11 +2,12 @@
 
 // Imports
 import { site } from "@/site";
+import { GROUPS } from "@/site/routes";
 import Navbar from "@/components/navbar/navbar";
 import { Menu } from "@/components/navbar/menu";
 import { Loader } from "@/components/loader/loader";
 import { Contact } from "@/components/contact/contact";
-import { DebugPanel } from "@/components/debug/debug-panel";
+import { DebugPanel } from "@/recipes/debug-panel/debug-panel";
 import { Stages, TransitionProvider } from "@/transition";
 import { ScreenLayerHost } from "@/transition/advanced";
 import { PictureConfig } from "@/recipes/picture";
@@ -44,7 +45,7 @@ const AppShell = () => {
         <Loader />
 
         {/* Dev only (or NEXT_PUBLIC_DEBUG_PANEL=true): transition preview, stack, override, spam */}
-        <DebugPanel />
+        <DebugPanel groups={GROUPS} />
       </PictureConfig>
     </TransitionProvider>
   );

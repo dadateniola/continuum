@@ -2,9 +2,9 @@
 
 // Imports
 import { stage } from "./stage";
-import { debugStore } from "./debug";
 import { defineSite } from "@/transition";
-import { transitions } from "./transitions";
+import { debugStore } from "@/recipes/debug-panel/debug-store";
+import { transitions, TRANSITION_NAMES } from "./transitions";
 import { routes, NotFound } from "./routes";
 
 const PROJECT = "/projects/:slug";
@@ -32,7 +32,7 @@ export const site = defineSite({
   // The engine calls this once per navigation and keeps the answer, so the
   // pages moving in and out always agree, even with a random pick.
   resolveTransition: ({ from, to }) => {
-    const forced = debugStore.pickForcedTransition();
+    const forced = debugStore.pickForcedTransition(TRANSITION_NAMES);
     if (forced) return forced;
 
     if (from.route?.path === PROJECT || to.route?.path === PROJECT) {

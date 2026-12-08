@@ -7,7 +7,7 @@ import { cn } from "@/utils/cn";
 import { Picture } from "@/recipes/picture";
 import { Lines } from "@/components/motion/lines";
 import { Footer } from "@/components/layout/footer";
-import { useReveals } from "@/components/motion/reveals";
+import { useReveals } from "@/recipes/scroll-reveals/reveals";
 import { gsap } from "@/lib/gsap";
 import { useStageGSAP } from "@/transition";
 import { PHOTOS, PROJECTS, STUDIO, getProject, projectNumber } from "./data";

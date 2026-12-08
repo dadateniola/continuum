@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
 
 // Imports
 import { cn } from "@/utils/cn";
 import { Picture } from "@/recipes/picture";
 import { Lines } from "@/components/motion/lines";
 import { Footer } from "@/components/layout/footer";
-import { useReveals } from "@/components/motion/reveals";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { useReveals } from "@/recipes/scroll-reveals/reveals";
+import {
+  HoverPreview,
+  useHoverPreview,
+} from "@/recipes/hover-preview/hover-preview";
+import { gsap } from "@/lib/gsap";
 import { PROJECTS, projectNumber, type Project } from "./data";
-import { StagePortal, useStageGSAP, prefersReducedMotion } from "@/transition";
+import { useStageGSAP } from "@/transition";
 
 // Grid: alternating frame shapes, the right column dropped
 const RATIOS = [4 / 5, 1, 3 / 4, 5 / 4, 4 / 5, 1];
@@ -113,53 +116,9 @@ const ProjectCard = ({
  * stage, so it leaves with the page.
  */
 const ProjectIndex = () => {
-  const [active, setActive] = useState<Project | null>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const previewRef = useRef<HTMLDivElement>(null);
-  const moveRef = useRef<{
-    x: gsap.QuickToFunc;
-    y: gsap.QuickToFunc;
-  } | null>(null);
-
-  // The preview follows the pointer, with a little lag
-  useGSAP(() => {
-    const preview = previewRef.current;
-    if (!preview) return;
-    const speed = prefersReducedMotion() ? 0.01 : 0.6;
-    moveRef.current = {
-      x: gsap.quickTo(preview, "x", { duration: speed, ease: "power3" }),
-      y: gsap.quickTo(preview, "y", { duration: speed, ease: "power3" }),
-    };
-  }, [active !== null]);
-
-  // Scale in / out as the pointer enters and leaves the list
-  useGSAP(() => {
-    if (!previewRef.current) return;
-    gsap.to(previewRef.current, {
-      scale: active ? 1 : 0,
-      autoAlpha: active ? 1 : 0,
-      duration: prefersReducedMotion() ? 0 : 0.5,
-      ease: "expo.out",
-    });
-  }, [active]);
-
-  /** Whether the preview is already near the pointer (else it jumps there). */
-  const isPlacedRef = useRef(false);
-
-  const onPointerMove = (event: React.PointerEvent) => {
-    // Coordinates relative to the stage (the portal slot fills it)
-    const stage = listRef.current?.closest("[data-stage]");
-    const box = stage?.getBoundingClientRect();
-    const x = event.clientX - (box?.left ?? 0);
-    const y = event.clientY - (box?.top ?? 0);
-
-    if (!isPlacedRef.current && previewRef.current) {
-      gsap.set(previewRef.current, { x, y });
-      isPlacedRef.current = true;
-    }
-    moveRef.current?.x(x);
-    moveRef.current?.y(y);
-  };
+  // The hover preview recipe (recipes/hover-preview)
+  const { active, previewRef, listProps, itemProps } =
+    useHoverPreview<Project>();
 
   return (
     <section className="gutter pt-40 md:pt-56 pb-32 md:pb-48">
@@ -170,23 +129,13 @@ const ProjectIndex = () => {
         </p>
       </div>
 
-      <ul
-        ref={listRef}
-        className="mt-8"
-        onPointerMove={onPointerMove}
-        onPointerLeave={() => {
-          setActive(null);
-          isPlacedRef.current = false;
-        }}
-      >
+      <ul className="mt-8" {...listProps}>
         {PROJECTS.map((project) => (
           <li key={project.slug}>
             <div data-reveal="rule" className="h-px bg-line" />
             <Link
               href={`/projects/${project.slug}`}
-              onPointerEnter={() => setActive(project)}
-              onFocus={() => setActive(project)}
-              onBlur={() => setActive(null)}
+              {...itemProps(project)}
               data-reveal="fade"
               className="group grid-12 items-baseline py-5"
             >
@@ -212,23 +161,19 @@ const ProjectIndex = () => {
       </ul>
 
       {/* Hover preview: above the page content, moving with the page */}
-      <StagePortal>
-        <div
-          ref={previewRef}
-          aria-hidden
-          className="absolute left-0 top-0 w-[min(18vw,16rem)] -ml-[min(9vw,8rem)] -mt-[min(11vw,10rem)] pointer-events-none! invisible"
-          style={{ transform: "scale(0)" }}
-        >
-          {active && (
-            <Picture
-              key={active.slug}
-              {...active.hero}
-              ratio={4 / 5}
-              sizes="16rem"
-            />
-          )}
-        </div>
-      </StagePortal>
+      <HoverPreview
+        ref={previewRef}
+        className="w-[min(18vw,16rem)] -ml-[min(9vw,8rem)] -mt-[min(11vw,10rem)]"
+      >
+        {active && (
+          <Picture
+            key={active.slug}
+            {...active.hero}
+            ratio={4 / 5}
+            sizes="16rem"
+          />
+        )}
+      </HoverPreview>
     </section>
   );
 };

@@ -1,48 +1,27 @@
 "use client";
 
-import { useRef, useState } from "react";
-
 // Imports
+import { gsap } from "@/lib/gsap";
 import { STUDIO } from "@/components/pages/data";
-import { gsap, useGSAP } from "@/lib/gsap";
-import { prefersReducedMotion } from "@/transition";
-import { useIntroHold } from "@/transition/advanced";
+import { useLoader } from "@/recipes/loader/use-loader";
 
 /** Below its mask until the timeline brings it up. */
 const HIDDEN = { transform: "translateY(110%)" };
 
 /**
  * First load only: an ink cover over the server-rendered page, a count to
- * 100, then it lifts away. It holds the first page's intro (useIntroHold)
- * and releases it as it starts lifting, so the page animates in as it's
- * uncovered, and its intro's starting state never flashes. It's in the
- * server HTML, so it covers the very first paint.
+ * 100, then it lifts away. Built on the loader recipe (recipes/loader): it
+ * holds the first page's intro and releases it as the cover starts lifting,
+ * so the page animates in as it's uncovered.
  */
 export const Loader = () => {
-  const [isDone, setIsDone] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const release = useIntroHold();
+  const { rootRef, isDone } = useLoader(({ root, q, release }) => {
+    const count = { value: 0 };
+    const counter = q("[data-count]")[0];
 
-  useGSAP(
-    () => {
-      const q = gsap.utils.selector(rootRef);
-      const finish = () => setIsDone(true);
-
-      if (prefersReducedMotion()) {
-        release();
-        gsap.to(rootRef.current, {
-          autoAlpha: 0,
-          duration: 0.3,
-          onComplete: finish,
-        });
-        return;
-      }
-
-      const count = { value: 0 };
-      const counter = q("[data-count]")[0];
-
+    return (
       gsap
-        .timeline({ onComplete: finish })
+        .timeline()
         // Lines start below their masks (inline, so the server HTML does too)
         .to(q("[data-line]"), {
           y: 0,
@@ -79,14 +58,13 @@ export const Loader = () => {
         })
         // Uncovering: the page's intro starts now
         .add(release, "-=0.1")
-        .to(rootRef.current, {
+        .to(root, {
           clipPath: "inset(0% 0% 100% 0%)",
           duration: 1.2,
           ease: "expo.inOut",
-        });
-    },
-    { scope: rootRef },
-  );
+        })
+    );
+  });
 
   if (isDone) return null;
 

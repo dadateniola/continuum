@@ -8,7 +8,7 @@ import type { RouteComponentProps } from "@/transition";
 // Imports
 import { Picture } from "@/recipes/picture";
 import { Lines } from "@/components/motion/lines";
-import { useReveals } from "@/components/motion/reveals";
+import { useReveals } from "@/recipes/scroll-reveals/reveals";
 import { gsap } from "@/lib/gsap";
 import { useStage, useStageGSAP } from "@/transition";
 import { PROJECTS, getProject, getNextProject, projectNumber } from "./data";

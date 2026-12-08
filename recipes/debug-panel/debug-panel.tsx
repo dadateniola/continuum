@@ -1,5 +1,14 @@
 "use client";
 
+// The transition debug panel: the current page, what the link under the
+// pointer would do (its transition and why), the stack of stages, a picker
+// to force any transition (or a random one each time), and a Spam button
+// that jumps between pages faster than transitions finish.
+//
+// Shown in development, or in a production build with
+// NEXT_PUBLIC_DEBUG_PANEL=true. Reads the engine only through
+// useTransitionEngine and the route helpers.
+
 import {
   useRef,
   useState,
@@ -15,15 +24,13 @@ import type {
   StageEntry,
   ResolvedSite,
 } from "@/transition/advanced";
-import type { DebugChoice } from "@/site/debug";
+import type { DebugChoice } from "./debug-store";
 
 // Imports
 import { cn } from "@/utils/cn";
-import { GROUPS } from "@/site/routes";
-import { MIX, debugStore } from "@/site/debug";
+import { MIX, debugStore } from "./debug-store";
 import { prefersReducedMotion } from "@/transition";
 import { REDUCED_MOTION, useTransitionEngine } from "@/transition/advanced";
-import { TRANSITION_NAMES } from "@/site/transitions";
 import {
   listPaths,
   matchRoute,
@@ -41,8 +48,8 @@ const ENABLED =
 const SPAM_COUNT = 8;
 const SPAM_INTERVALS = [80, 150, 300, 600];
 
-const groupLabel = (id?: string) =>
-  GROUPS.find((group) => group.id === id)?.label;
+/** A route group's id and name, for labels (`defineGroup`'s groups). */
+type GroupLabel = { id: string; label: string };
 
 // Helpers
 /** What happens if the user follows `href` from `pathname`. */
@@ -51,6 +58,7 @@ const describeLink = (
   pathname: string,
   site: ResolvedSite,
   getTakeoverName: () => string | null,
+  groupLabel: (id?: string) => string | undefined,
 ) => {
   const url = new URL(href, window.location.href);
 
@@ -121,12 +129,21 @@ const formatNavigation = (navigation: Navigation | null) => {
 };
 
 // Component
-export const DebugPanel = () => (ENABLED ? <Panel /> : null);
+/**
+ * Put it inside TransitionProvider (the app shell). `groups` names the
+ * route groups (`defineGroup`), to label pages with their group.
+ */
+export const DebugPanel = ({ groups = [] }: { groups?: GroupLabel[] }) =>
+  ENABLED ? <Panel groups={groups} /> : null;
 
-const Panel = () => {
+const Panel = ({ groups }: { groups: GroupLabel[] }) => {
   const router = useRouter();
   const pathname = usePathname();
   const { state, site, getTakeoverName } = useTransitionEngine();
+  const groupLabel = (id?: string) =>
+    groups.find((group) => group.id === id)?.label;
+  // Every transition the site can name (the built-in fade included)
+  const transitionNames = Object.keys(site.transitions);
 
   const forced = useSyncExternalStore(
     debugStore.subscribe,
@@ -177,7 +194,7 @@ const Panel = () => {
   }, [site.routes, pathname, router, spamInterval]);
 
   const preview = hoveredHref
-    ? describeLink(hoveredHref, pathname, site, getTakeoverName)
+    ? describeLink(hoveredHref, pathname, site, getTakeoverName, groupLabel)
     : null;
   const current = matchRoute(site.routes, pathname)?.route;
 
@@ -279,7 +296,7 @@ const Panel = () => {
               >
                 <option value="">Auto (site rules)</option>
                 <option value={MIX}>Mix (random each time)</option>
-                {TRANSITION_NAMES.map((name) => (
+                {transitionNames.map((name) => (
                   <option key={name} value={name}>
                     {name}
                   </option>

@@ -96,8 +96,11 @@ Without `ratio` or `fill`, give the frame a size in `className`
 <Picture … preload holdIntro />
 ```
 
-- `preload`: preloaded in the page head and never lazy. For images above the
-  fold (the LCP image). It still fades in, under its placeholder.
+- `preload`: for images above the fold (the LCP image). Never lazy, fetched
+  first, and on the first load also preloaded in the page head (where it
+  helps LCP). A page navigated to doesn't add a preload link: its image is
+  requested at once anyway, and a late link would be a second request. It
+  still fades in, under its placeholder.
 - `holdIntro` (first load only): the first page's intro waits for this image,
   at most the site's `loadTimeout` (2s). Use it on the image the intro is
   built around, so the intro never plays while it's still loading.
@@ -276,6 +279,9 @@ frame        [data-picture]          size, ratio, clip; the reveal opens it
   page's reveal. Outside a page, they use the window.
 - **Inner parallax draws the image larger** than its frame, so `sizes` is
   scaled up to match, and the browser picks a sharp enough file.
+- **Preload only in the first HTML.** Picture knows whether it's rendering
+  the server's HTML (or hydrating it) or was mounted later, and only asks
+  for the preload link in the first case.
 - **Loading state is tied to the src**: changing `src` starts again at
   "loading", and a late event from the old one can't mark the new one loaded.
 - **Shared elements**: the flying copy starts and lands with the image where

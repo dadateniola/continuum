@@ -65,7 +65,7 @@ Run one with `npm run test:e2e -- --project=desktop`, or one file with
 | `e2e/picture.spec.ts` | Picture on the test site's `/picture-lab` and `/picture-hold` pages: placeholders (default, blur, colour, none), missing and failed images, fallback, `onReady`, other screens, parallax and `PictureConfig`, reveal, hover, `holdIntro` |
 | `e2e/minimal.spec.ts` | the level 0 site (routes only): the default fade, stage, layers and 404 page, Back scroll memory, reduced motion |
 | `e2e/shell.spec.ts` | the menu and contact push panels: pages pushed and inert, focus moved in and trapped, Escape, click-to-close, menu → contact hand-off, navigating from the menu |
-| `e2e/page-features.spec.ts` | nothing left hidden at a restored scroll position; the Projects index hover preview in the page's portal slot |
+| `e2e/page-features.spec.ts` | nothing left hidden at a restored scroll position; the Projects index hover preview: it jumps to the pointer on entry, scales out on leaving, and appears at the pointer when a scroll slides a row under it |
 | `e2e/mobile.spec.ts` | menu, Projects and a project on a phone, with no sideways scroll |
 | `e2e/helpers.ts` | the console guard, `expectSettled` and small helpers |
 

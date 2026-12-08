@@ -50,6 +50,11 @@ demo site uses them all, so the tests cover them.
 | --- | --- |
 | `shared-elements` | an image flies from one page into its place on the next, and back on Back |
 | `picture` | an image in a frame: placeholder, missing/failed states, parallax, reveal, hover, art direction, site-wide defaults |
+| `loader` | a cover on first load that plays once and lifts as the page's intro starts |
+| `scroll-reveals` | `data-reveal` in markup: lines, words, fades, staggers and rules that animate in on scroll |
+| `push-panel` | a menu or sheet under the pages, uncovered by pushing every page aside |
+| `hover-preview` | an image that follows the pointer over a list |
+| `debug-panel` | a dev panel: what a link would do, the stage stack, forced transitions, Spam |
 
 ## Rules worth knowing
 
