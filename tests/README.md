@@ -1,60 +1,72 @@
 # Tests
 
-Browser checks for the transition engine, written as plain Playwright
-scripts. Each one drives the site the way a visitor would (clicks, Back,
-the menu, rapid navigation) and prints what it saw: which pages were on
-screen mid-transition, and the final state, which must have no leftover
-inline styles, no hidden shared elements, no stray flight copies and no
-console errors or warnings.
+Browser tests for the transition engine and the demo site, written with
+[Playwright Test](https://playwright.dev/docs/intro). They drive the site the
+way a visitor would (clicks, Back, the menu, rapid navigation) and check what
+the engine promises.
 
 ## Running them
 
-Once, to install Playwright and its browser (not a project dependency):
+Once, to download the browser the tests use:
 
 ```bash
-npm i -D playwright
 npx playwright install chromium
 ```
 
-Then, in one terminal, a production build with the debug panel (some
-checks use its "Spam" button):
+Then:
 
 ```bash
-NEXT_PUBLIC_DEBUG_PANEL=true npm run build
-npx next start -p 3230
+npm run test:e2e        # against a production build (what visitors get)
+npm run test:e2e:dev    # against next dev (React Strict Mode runs effects twice)
 ```
 
-In another, any script, with the port:
+Each command builds or starts the site by itself, on port 3230 (production)
+or 3231 (dev), with the debug panel on. If a server is already running on that
+port it's reused, so stop your own `next dev` there first, or it will be
+tested instead.
 
-```bash
-node tests/probes/transitions.js 3230                # normal motion
-node tests/probes/transitions.js 3230 reduce         # reduced motion
-node tests/probes/transitions.js 3230 no-preference shots   # + screenshots into ./shots
-node tests/probes/restore-preview-mobile.js 3230
-```
+After a run, `npx playwright show-report` opens the results in a browser. A
+failed test keeps a screenshot and a trace (a step-by-step recording you can
+open with `npx playwright show-trace <file>`) in `test-results/`.
 
-`npm run dev` works too (React Strict Mode runs effects twice, which is
-worth checking), on its own port.
+## What every test checks
 
-Read the output: every `FINAL` line should show one stage, `"flights":0`,
-`"leftover":[]`, `"hiddenShared":0`, and the run should end with
-`errors/warnings: []`.
+- **No console errors or warnings.** Any page error, `console.error` or
+  `console.warn` fails the test. Exceptions are listed in `e2e/helpers.ts`
+  (`ALWAYS_ALLOWED`), each with its reason; a test can allow more with
+  `test.use({ allowedConsole: [...] })`.
+- **A clean finish** after every navigation (`expectSettled`): one page on
+  screen at the right path, no shared-element copies, no inline styles left on
+  the viewport, stages, layers or scrollers, nothing hidden, the title at rest.
 
-## What's covered
+## Projects
 
-- `probes/transitions.js`: first load (loader, intro); card → project hero
-  (shared element); next-project band → hero; Back twice (scroll restored,
-  hero flies back into the card / band); navigating from the open menu
-  (pages slide back while the lift plays inside); contact from under;
-  menu → contact hand-off and click-to-close; spamming links.
-- `probes/restore-preview-mobile.js`: reveals above a restored scroll
-  position aren't left hidden; the Projects index hover preview (rendered in
-  the page's portal slot); a phone-sized pass (menu, Projects, a project).
+Each spec runs in up to three setups (Playwright "projects"):
 
-## Legacy
+| Project | What it is |
+| --- | --- |
+| `desktop` | Chrome at 1440 × 900 |
+| `reduced-motion` | the same, with "reduce motion" on: every transition is a short fade |
+| `mobile` | a Pixel 7 (only `mobile.spec.ts`) |
 
-`legacy/` holds the checks written against the earlier demo (Atelier,
-Reserve, Glasshouse). Those pages are gone from this branch; the scripts
-still run on the `feat/continuum-sites` branch, and show how each engine
-feature was first tested (stale pages, mix mode, portals, reduced motion,
-the per-frame flicker check, the viewport takeover demo).
+Run one with `npm run test:e2e -- --project=desktop`, or one file with
+`npm run test:e2e -- tests/e2e/shell.spec.ts`.
+
+## The specs
+
+| File | Covers |
+| --- | --- |
+| `e2e/first-load.spec.ts` | the loader covers the first paint and the first intro waits for it; reduced motion; 404 status and page |
+| `e2e/navigation.spec.ts` | card → project and next-project band flights, Back twice (scroll restored, flights back), the lift fallback when no pair is on screen, rapid navigation |
+| `e2e/shell.spec.ts` | the menu and contact push panels: pages pushed and inert, focus moved in and trapped, Escape, click-to-close, menu → contact hand-off, navigating from the menu |
+| `e2e/page-features.spec.ts` | nothing left hidden at a restored scroll position; the Projects index hover preview in the page's portal slot |
+| `e2e/mobile.spec.ts` | menu, Projects and a project on a phone, with no sideways scroll |
+| `e2e/helpers.ts` | the console guard, `expectSettled` and small helpers |
+
+## Writing a new test
+
+Import `test` and `expect` from `./helpers` (not from `@playwright/test`), so
+the console guard applies. Start with `openFirstPage(page, path)`, navigate,
+then `expectSettled(page, { path })`. Prefer waiting on a condition
+(`expect(...).toBeVisible()`, `expect.poll`) over fixed timeouts: animations
+take as long as they take.

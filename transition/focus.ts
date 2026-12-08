@@ -35,7 +35,19 @@ export const useModalFocus = (
     const focusables = () =>
       Array.from(modal.querySelectorAll<HTMLElement>(FOCUSABLE));
 
-    (focusables()[0] ?? modal).focus();
+    // Move focus in. The modal may still be `visibility: hidden` this frame
+    // (an opening animation shows it on its first tick), and hidden elements
+    // can't take focus, so retry on the next frames until it lands.
+    let frame = 0;
+    let tries = 0;
+    const focusIn = () => {
+      const target = focusables()[0] ?? modal;
+      target.focus();
+      if (document.activeElement !== target && tries++ < 10) {
+        frame = requestAnimationFrame(focusIn);
+      }
+    };
+    focusIn();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -67,6 +79,9 @@ export const useModalFocus = (
     };
 
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [isOpen, ref]);
 };

@@ -42,3 +42,14 @@ npm run dev
   several stages are mounted at once.
 - `exit` animations use `to()`, never `fromTo()`, so they continue from a
   half-finished enter.
+
+## Tests
+
+Browser tests (Playwright) cover the engine and the demo site. Once:
+
+```bash
+npx playwright install chromium
+```
+
+Then `npm run test:e2e` (production build) or `npm run test:e2e:dev`
+(`next dev`). See `tests/README.md`.

@@ -41,8 +41,11 @@ const once = (
   start,
   once: true,
   toggleActions: "none none none none",
+  // Deferred a microtask: a trigger already passed (a page restored by Back)
+  // fires onEnter while its tween is still being created, before `play` can
+  // reach it.
   onEnter: () => {
-    onReveal(play);
+    queueMicrotask(() => onReveal(play));
   },
 });
 

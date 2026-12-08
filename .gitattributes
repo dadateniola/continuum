@@ -1,0 +1,3 @@
+# Store text files with LF line endings in the repository.
+# Working copies keep your platform's line endings (core.autocrlf).
+* text=auto

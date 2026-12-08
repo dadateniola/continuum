@@ -92,6 +92,7 @@ export const Loader = () => {
   return (
     <div
       ref={rootRef}
+      data-loader
       aria-hidden
       className="gutter fixed inset-0 z-5 bg-ink text-paper flex flex-col justify-between pt-6 pb-6 md:pb-8"
     >
