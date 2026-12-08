@@ -8,13 +8,16 @@ The site uses the continuum transition engine (`@/transition`) and GSAP from
 
 ## Files
 
-Copy from the continuum repo, unchanged:
+If the site was made with the Continuum CLI, run `npx github:dadateniola/continuum add push-panel`
+in it: it copies these files and sets up what they need (shared files, npm
+packages, stylesheets). Otherwise, copy from the continuum repo, unchanged:
 
 - `recipes/push-panel/push-panel.ts` → `recipes/push-panel/push-panel.ts`
 
 ## Wiring
 
-1. In `site/stage.tsx`, give the stage a viewport layer named `dim`: an
+1. In the stage config (`defineStage`, passed to `defineSite` as `stage`;
+   `site/stage.tsx` in the demo), give the stage a viewport layer named `dim`: an
    `absolute inset-0 bg-black opacity-0 pointer-events-none` div, rendered
    by `viewport: { Layers }` in `defineStage`, with
    `defineLayers(["dim"])`.

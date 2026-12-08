@@ -8,7 +8,9 @@ The site uses the continuum transition engine (`@/transition`). Don't edit
 
 ## Files
 
-Copy from the continuum repo, unchanged:
+If the site was made with the Continuum CLI, run `npx github:dadateniola/continuum add debug-panel`
+in it: it copies these files and sets up what they need (shared files, npm
+packages, stylesheets). Otherwise, copy from the continuum repo, unchanged:
 
 - `recipes/debug-panel/debug-panel.tsx` → `recipes/debug-panel/debug-panel.tsx`
 - `recipes/debug-panel/debug-store.ts` → `recipes/debug-panel/debug-store.ts`
@@ -18,7 +20,8 @@ Copy from the continuum repo, unchanged:
 1. Render `<DebugPanel />` once inside `<TransitionProvider>` in the app
    shell. If the site uses `defineGroup`, pass
    `groups={[{ id, label }, …]}`.
-2. In `site/index.ts`, make `resolveTransition` start with:
+2. In `defineSite` (`site.ts` in the starter, `site/index.ts` in the demo),
+   make `resolveTransition` start with:
    `const forced = debugStore.pickForcedTransition(Object.keys(transitions)); if (forced) return forced;`
    (keep any existing rules after it).
 3. To show it in a production build: `NEXT_PUBLIC_DEBUG_PANEL=true`.

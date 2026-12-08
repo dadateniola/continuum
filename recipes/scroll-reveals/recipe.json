@@ -1,0 +1,8 @@
+{
+  "$schema": "../../cli/recipe.schema.json",
+  "name": "scroll-reveals",
+  "description": "data-reveal in markup: lines, words, fades, staggers and rules that animate in on scroll",
+  "requires": [],
+  "shared": [],
+  "dependencies": []
+}

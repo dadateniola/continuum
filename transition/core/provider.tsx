@@ -236,7 +236,7 @@ export const useTransitionEngine = () => {
 };
 
 /**
- * Where screen layers (`ScreenLayers` in site/stage) render: one fixed box
+ * Where screen layers (`ScreenLayers` in the stage config) render: one fixed box
  * above every stage. Place it in the app shell; its position in the tree and
  * its z-index decide what screen layers cover (e.g. above the navbar or not).
  */

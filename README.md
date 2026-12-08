@@ -1,13 +1,30 @@
 # Continuum
 
-A Next.js + GSAP starter where every route change is a page transition: pages
-stack, animate in and out, can be interrupted mid-way, and always match the URL
-(404s included).
+A page transition engine for Next.js and GSAP: every route change is a
+transition. Pages stack, animate in and out, can be interrupted mid-way, and
+always match the URL (404s included). This repo holds the engine, the demo
+site that uses all of it, the recipes, the starter for new sites, and the
+docs.
 
 ```bash
 npm install
-npm run dev
+npm run dev     # the demo site
 ```
+
+## Start a new site
+
+From any folder (no clone needed):
+
+```bash
+npx github:dadateniola/continuum create my-site   # a new site, packages installed
+cd my-site
+npx github:dadateniola/continuum add picture      # a recipe, with what it needs
+npx github:dadateniola/continuum update           # later: the engine's and recipes' fixes
+```
+
+The site is its own project, with its own git repo: nothing of it stays in
+this repo. [`cli/README.md`](cli/README.md) explains the commands, and how
+updates treat your own edits.
 
 ## Docs
 
@@ -25,6 +42,11 @@ version for AI assistants.
 | `transition/` | The engine | No (only to improve the engine itself) |
 | `app/(pages)/` | Next wiring: 404 status, static params, titles | No |
 | `lib/gsap.ts` | GSAP + plugins, registered once | Only to add plugins |
+| `recipes/` | Features built on the engine, copied into sites as wanted | Yes |
+| `starter/` | The template new sites start from (`continuum create`) | To change every future site |
+| `cli/` | The `continuum` command: create, list, add, update | To change how sites are made |
+| `docs/` | The guide, with examples the docs check keeps compiling | Yes |
+| `tests/` | Browser tests, and the test-only site | Yes |
 
 ## Common tasks
 

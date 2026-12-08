@@ -1,0 +1,13 @@
+{
+  "$schema": "../../cli/recipe.schema.json",
+  "name": "debug-panel",
+  "description": "A dev panel: what a link would do, the stage stack, forced transitions, Spam",
+  "requires": [],
+  "shared": [
+    "utils/cn.ts"
+  ],
+  "dependencies": [
+    "clsx",
+    "tailwind-merge"
+  ]
+}

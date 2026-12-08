@@ -3,6 +3,18 @@
 **What it's for:** connecting the engine to a Next.js app. After this, every
 navigation between your pages fades.
 
+**Starting a new site?** One command, from any folder, makes a new project
+with this setup, two pages, Tailwind and tests, and installs its packages:
+
+```bash
+npx github:dadateniola/continuum create my-site
+cd my-site && npm run dev
+```
+
+Recipes come later, one command each (`npx github:dadateniola/continuum add
+picture`). See [the CLI](../../cli/README.md). The rest of this page is what
+that project contains, for adding the engine to an existing app by hand.
+
 ## The smallest code
 
 You need Next.js (App Router), React 19, GSAP and Lenis:

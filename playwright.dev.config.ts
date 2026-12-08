@@ -6,20 +6,23 @@ import base from "./playwright.config";
 
 const PORT = 3231;
 const MINIMAL_PORT = 3233;
+const STARTER_PORT = 3235;
 
 export default defineConfig({
   ...base,
   // Dev compiles each page on first visit: give it more room
   timeout: 120_000,
   use: { ...base.use, baseURL: `http://localhost:${PORT}` },
-  projects: base.projects?.map((project) =>
-    project.name?.startsWith("minimal")
-      ? {
-          ...project,
-          use: { ...project.use, baseURL: `http://localhost:${MINIMAL_PORT}` },
-        }
-      : project,
-  ),
+  projects: base.projects?.map((project) => {
+    const port = project.name?.startsWith("minimal")
+      ? MINIMAL_PORT
+      : project.name?.startsWith("starter")
+        ? STARTER_PORT
+        : null;
+    return port
+      ? { ...project, use: { ...project.use, baseURL: `http://localhost:${port}` } }
+      : project;
+  }),
   webServer: [
     {
       command: `npm run dev -- -p ${PORT}`,
@@ -31,6 +34,13 @@ export default defineConfig({
     {
       command: `npx next dev tests/minimal-site -p ${MINIMAL_PORT}`,
       url: `http://localhost:${MINIMAL_PORT}`,
+      env: { NEXT_TELEMETRY_DISABLED: "1" },
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: `npx next dev starter -p ${STARTER_PORT}`,
+      url: `http://localhost:${STARTER_PORT}`,
       env: { NEXT_TELEMETRY_DISABLED: "1" },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

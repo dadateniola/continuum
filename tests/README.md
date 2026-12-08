@@ -22,7 +22,8 @@ npm run test:e2e:dev    # against next dev (React Strict Mode runs effects twice
 
 Each command builds or starts the site by itself, on port 3230 (production)
 or 3231 (dev), with the debug panel on. It also starts the minimal test site
-(`tests/minimal-site`) on 3232 (production) or 3233 (dev). If a server is already running on that
+(`tests/minimal-site`) on 3232 (production) or 3233 (dev), and the starter
+(`starter/`) on 3234 (production) or 3235 (dev). If a server is already running on that
 port it's reused, so stop your own `next dev` there first, or it will be
 tested instead.
 
@@ -51,6 +52,8 @@ Each spec runs in one or more setups (Playwright "projects"):
 | `mobile` | a Pixel 7 (only `mobile.spec.ts`) |
 | `minimal` | Chrome at 1440 × 900, against `tests/minimal-site` (`minimal.spec.ts`, `picture.spec.ts`) |
 | `minimal-reduced-motion` | the same, with reduced motion (`picture.spec.ts`) |
+| `starter` | Chrome at 1440 × 900, against `starter/`, running the starter's own tests (`starter/tests/site.spec.ts`) |
+| `starter-reduced-motion` | the same, with reduced motion |
 
 Run one with `npm run test:e2e -- --project=desktop`, or one file with
 `npm run test:e2e -- tests/e2e/shell.spec.ts`.

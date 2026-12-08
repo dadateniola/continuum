@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* The engine brings its own CSS for stages and layers. The default stage is
+   the browser's page colour; for your own colours, give the site a stage
+   (docs: transitions/layers.md) with a solid background class. */
+body {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}

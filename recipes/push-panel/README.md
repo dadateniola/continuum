@@ -37,8 +37,13 @@ usePushPanel({ isOpen, axis: "x", panelRef, onClose: close });
 
 ## Setup
 
-1. **A `dim` layer on the viewport,** in `site/stage.tsx`, to darken the
-   pages:
+**Adding it:** in a site made with the Continuum CLI, run
+`npx github:dadateniola/continuum add push-panel`. It copies this folder and sets up
+what it needs (shared files, npm packages, stylesheets). The steps below are
+for wiring it in, and for adding it by hand.
+
+1. **A `dim` layer on the viewport,** in the stage config (`defineStage`;
+   `site/stage.tsx` in the demo), to darken the pages:
 
    ```tsx
    const viewportLayers = defineLayers(["dim"]);

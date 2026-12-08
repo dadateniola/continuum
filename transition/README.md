@@ -1,7 +1,8 @@
 # The transition engine
 
 Everything in this folder is the engine. A site never edits it: it imports
-from one of three entry points and configures the rest in `site/`.
+from the entry points below and configures the rest in its own site config
+(`defineSite`).
 
 | Import from | For |
 | --- | --- |

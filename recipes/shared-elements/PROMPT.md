@@ -8,7 +8,9 @@ The site uses the continuum transition engine (`@/transition`). Don't edit
 
 ## Files
 
-Copy these from the continuum repo, unchanged:
+If the site was made with the Continuum CLI, run `npx github:dadateniola/continuum add shared-elements`
+in it: it copies these files and sets up what they need (shared files, npm
+packages, stylesheets). Otherwise, copy these from the continuum repo, unchanged:
 
 - `recipes/shared-elements/shared.ts` → `recipes/shared-elements/shared.ts`
 - `recipes/shared-elements/transition.ts` → `recipes/shared-elements/transition.ts`
@@ -28,14 +30,14 @@ Copy these from the continuum repo, unchanged:
 
    Make the destination image load eagerly (`preload` / `loading="eager"`).
 
-2. In `site/transitions.ts`, add `shared: sharedTransition()` to the
-   transitions (import from `@/recipes/shared-elements/transition`). Pass
+2. In the site config (`site.ts` in the starter, `site/transitions.ts` in
+   the demo), add `shared: sharedTransition()` to the transitions (import from `@/recipes/shared-elements/transition`). Pass
    `{ fallback: <another transition> }` to change what runs when no pair is
    on screen (default: the `lift` preset).
 
 3. Pick it for the navigations between those pages: `transition: "shared"`
-   on the destination route in `site/routes.tsx`, or a `resolveTransition`
-   rule in `site/index.ts` returning `"shared"` for those from/to pairs.
+   on the destination route, or a `resolveTransition` rule in `defineSite`
+   returning `"shared"` for those from/to pairs.
 
 ## Checks
 

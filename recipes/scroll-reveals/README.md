@@ -48,6 +48,11 @@ Images have their own: Picture's `reveal` and `parallax` props
 
 ## Files
 
+**Adding it:** in a site made with the Continuum CLI, run
+`npx github:dadateniola/continuum add scroll-reveals`. It copies this folder and sets up
+what it needs (shared files, npm packages, stylesheets). The steps below are
+for wiring it in, and for adding it by hand.
+
 | File         | What it is     |
 | ------------ | -------------- |
 | `reveals.ts` | `useReveals()` |

@@ -1,0 +1,8 @@
+{
+  "$schema": "../../cli/recipe.schema.json",
+  "name": "shared-elements",
+  "description": "An image flies from one page into its place on the next, and back on Back",
+  "requires": [],
+  "shared": [],
+  "dependencies": []
+}

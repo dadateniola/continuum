@@ -381,7 +381,7 @@ export const Stage = ({
               except for its children. */}
           <div ref={setPortal} data-stage-portal />
 
-          {/* Layers from site/stage.tsx, as siblings of the scroller */}
+          {/* The stage config's Layers, as siblings of the scroller */}
           {site.stage.Layers && createElement(site.stage.Layers)}
         </div>
       </div>

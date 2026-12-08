@@ -15,6 +15,9 @@ const PORT = 3230;
  */
 const MINIMAL_PORT = 3232;
 const MINIMAL = "tests/minimal-site";
+/** The starter (starter/), with its own tests in starter/tests. */
+const STARTER_PORT = 3234;
+const STARTER = "starter";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -72,6 +75,25 @@ export default defineConfig({
       },
       testMatch: /picture\.spec/,
     },
+    {
+      name: "starter",
+      testDir: "./starter/tests",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        baseURL: `http://localhost:${STARTER_PORT}`,
+      },
+    },
+    {
+      name: "starter-reduced-motion",
+      testDir: "./starter/tests",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        baseURL: `http://localhost:${STARTER_PORT}`,
+        contextOptions: { reducedMotion: "reduce" },
+      },
+    },
   ],
   webServer: [
     {
@@ -85,6 +107,13 @@ export default defineConfig({
     {
       command: `npx next build ${MINIMAL} && npx next start ${MINIMAL} -p ${MINIMAL_PORT}`,
       url: `http://localhost:${MINIMAL_PORT}`,
+      env: { NEXT_TELEMETRY_DISABLED: "1" },
+      reuseExistingServer: !process.env.CI,
+      timeout: 300_000,
+    },
+    {
+      command: `npx next build ${STARTER} && npx next start ${STARTER} -p ${STARTER_PORT}`,
+      url: `http://localhost:${STARTER_PORT}`,
       env: { NEXT_TELEMETRY_DISABLED: "1" },
       reuseExistingServer: !process.env.CI,
       timeout: 300_000,

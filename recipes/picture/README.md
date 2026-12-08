@@ -29,6 +29,11 @@ on them, one idea at a time.
 
 ## Setup
 
+**Adding it:** in a site made with the Continuum CLI, run
+`npx github:dadateniola/continuum add picture`. It copies this folder and sets up
+what it needs (shared files, npm packages, stylesheets). The steps below are
+for wiring it in, and for adding it by hand.
+
 1. Copy `recipes/picture/` into the site.
 2. Import its CSS once, right after Tailwind, in `app/globals.css`:
 
@@ -219,7 +224,7 @@ app shell once to set them for the whole site; nest another to change them
 for one part of it. A Picture's own props always win.
 
 ```tsx
-// components/shell/app-shell.tsx
+// the app shell (shell.tsx in the starter)
 import { PictureConfig } from "@/recipes/picture";
 
 const PICTURES = { parallax: true, parallaxShift: 6 }; // outside the component: a stable object

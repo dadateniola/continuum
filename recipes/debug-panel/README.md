@@ -24,6 +24,11 @@ It's shown in development, and in a production build only with
 
 ## Setup
 
+**Adding it:** in a site made with the Continuum CLI, run
+`npx github:dadateniola/continuum add debug-panel`. It copies this folder and sets up
+what it needs (shared files, npm packages, stylesheets). The steps below are
+for wiring it in, and for adding it by hand.
+
 1. **Render it** inside `TransitionProvider`, in the app shell:
 
    ```tsx
@@ -32,7 +37,7 @@ It's shown in development, and in a production build only with
    <DebugPanel groups={GROUPS} />; // groups: optional, [{ id, label }] to name route groups
    ```
 
-2. **Let it force transitions:** in `site/index.ts`, ask it first in
+2. **Let it force transitions:** in `defineSite`, ask it first in
    `resolveTransition`, passing the site's transition names:
 
    ```ts

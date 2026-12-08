@@ -20,6 +20,11 @@ Copy the folder into your site as is (here it lives at `recipes/shared-elements/
 
 ## Setup
 
+**Adding it:** in a site made with the Continuum CLI, run
+`npx github:dadateniola/continuum add shared-elements`. It copies this folder and sets up
+what it needs (shared files, npm packages, stylesheets). The steps below are
+for wiring it in, and for adding it by hand.
+
 1. **Mark both ends** with the same id, unique within each page. Put it on
    the image's frame (the element the copy takes the size and corners of),
    not on the `<img>`:
@@ -41,7 +46,8 @@ Copy the folder into your site as is (here it lives at `recipes/shared-elements/
    Load the destination image eagerly (`loading="eager"`, or `preload` on
    `next/image`): the flight waits for it before handing over.
 
-2. **Add the transition** in `site/transitions.ts`:
+2. **Add the transition** to the site's `transitions` (`site.ts` in the
+   starter, `site/transitions.ts` in the demo):
 
    ```ts
    import { sharedTransition } from "@/recipes/shared-elements/transition";

@@ -8,7 +8,9 @@ The site uses the continuum transition engine (`@/transition`) and GSAP from
 
 ## Files
 
-Copy from the continuum repo, unchanged:
+If the site was made with the Continuum CLI, run `npx github:dadateniola/continuum add hover-preview`
+in it: it copies these files and sets up what they need (shared files, npm
+packages, stylesheets). Otherwise, copy from the continuum repo, unchanged:
 
 - `recipes/hover-preview/hover-preview.tsx` → `recipes/hover-preview/hover-preview.tsx`
 

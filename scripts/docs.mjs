@@ -16,8 +16,9 @@
 // Imports
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EXAMPLES = "docs/examples";
 const SUPPORT = new Set(["pages.tsx"]);
 const mode = process.argv[2];
@@ -36,7 +37,9 @@ const walk = (dir) =>
     return path.endsWith(".md") ? [path] : [];
   });
 
-const read = (path) => readFileSync(join(ROOT, path), "utf8");
+// Line endings don't count (a Windows checkout has CRLF)
+const read = (path) =>
+  readFileSync(join(ROOT, path), "utf8").replace(/\r\n/g, "\n");
 
 const pages = walk("docs");
 const linkedFiles = [
@@ -44,6 +47,8 @@ const linkedFiles = [
   "llms.txt",
   "README.md",
   "transition/README.md",
+  "cli/README.md",
+  "starter/README.md",
   ...readdirSync(join(ROOT, "recipes")).map((name) => `recipes/${name}/README.md`),
 ].filter((path) => existsSync(join(ROOT, path)));
 

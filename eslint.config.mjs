@@ -14,6 +14,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The level 0 test site's build
     "tests/minimal-site/.next/**",
+    // The starter's build and test output
+    "starter/.next/**",
+    "starter/test-results/**",
+    "starter/playwright-report/**",
     // Playwright output
     "playwright-report/**",
     "test-results/**",

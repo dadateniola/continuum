@@ -17,6 +17,7 @@
 /.next/
 /out/
 /tests/minimal-site/.next/
+/starter/.next/
 
 # production
 /build

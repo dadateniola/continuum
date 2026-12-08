@@ -26,7 +26,7 @@ export const collectLayers = (
       if (layers[name] || warnedLayers.has(name)) continue;
       warnedLayers.add(name);
       console.warn(
-        `[transition] Layer "${name}" is declared in site/stage but not rendered by its Layers or ScreenLayers component (or <ScreenLayerHost /> is missing).`,
+        `[transition] Layer "${name}" is declared in the stage config but not rendered by its Layers or ScreenLayers component (or <ScreenLayerHost /> is missing).`,
       );
     }
   }

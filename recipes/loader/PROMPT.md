@@ -8,7 +8,9 @@ The site uses the continuum transition engine (`@/transition`) and GSAP from
 
 ## Files
 
-Copy from the continuum repo, unchanged:
+If the site was made with the Continuum CLI, run `npx github:dadateniola/continuum add loader`
+in it: it copies these files and sets up what they need (shared files, npm
+packages, stylesheets). Otherwise, copy from the continuum repo, unchanged:
 
 - `recipes/loader/use-loader.ts` → `recipes/loader/use-loader.ts`
 
