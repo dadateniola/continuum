@@ -20,6 +20,7 @@ const COMMANDS = { create, add, update, list };
 const HELP = `Continuum: page transitions for Next.js and GSAP.
 
 Usage: ${RUN} <command> [options]
+       npm create continuum@latest <folder>
 
 Commands
   create <folder>        a new site: the starter and the engine, packages installed
@@ -60,10 +61,9 @@ const parse = (argv) => {
     else if (arg.startsWith("-")) throw new Error(`Unknown option ${arg}.`);
     else rest.push(arg);
   }
-  // `npm create continuum my-site` runs the create-continuum bin with just
-  // the folder: that's `create`
-  const invokedAsCreate = /create-continuum/.test(process.argv[1] ?? "");
-  if (invokedAsCreate && rest.length > 0 && !COMMANDS[rest[0]]) rest.unshift("create");
+  // `npm create continuum my-site` passes just the folder: one word that
+  // isn't a command means `create`
+  if (rest.length === 1 && !COMMANDS[rest[0]]) rest.unshift("create");
   const [command, ...names] = rest;
   return { command, names, options };
 };

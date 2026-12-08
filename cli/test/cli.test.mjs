@@ -77,6 +77,11 @@ describe("create", () => {
     assert.deepEqual(recipes, {});
   });
 
+  test("one word that isn't a command means create (npm create continuum <folder>)", () => {
+    assert.match(run(work, "other-site", "--no-git"), /Created other-site/);
+    assert.ok(existsSync(join(work, "other-site/site.ts")));
+  });
+
   test("refuses a folder that isn't empty", () => {
     assert.throws(() => run(work, "create", "my-site"), /isn't empty/);
   });
@@ -95,7 +100,7 @@ describe("add", () => {
 
     const pkg = JSON.parse(read(site, "package.json"));
     assert.ok(pkg.dependencies.clsx && pkg.dependencies["tailwind-merge"]);
-    assert.match(read(site, "app/globals.css"), /@import "tailwindcss";\n@import "\.\.\/recipes\/picture\/picture\.css";/);
+    assert.match(read(site, "app/globals.css"), /@import "tailwindcss";\r?\n@import "\.\.\/recipes\/picture\/picture\.css";/);
 
     const { recipes, shared } = record();
     assert.ok(recipes.picture.files["recipes/picture/picture.tsx"]);

@@ -11,7 +11,7 @@ import { readJson, writeJson } from "./files.mjs";
 export const RECORD = "continuum.json";
 
 /** How to run the CLI, for the hints it prints. */
-export const RUN = process.env.CONTINUUM_RUN ?? "npx github:dadateniola/continuum";
+export const RUN = process.env.CONTINUUM_RUN ?? "npx create-continuum";
 
 /** What a site gets of the engine, by path in the library. */
 export const ENGINE = ["transition", "lib/gsap.ts"];

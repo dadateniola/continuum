@@ -1,6 +1,6 @@
 {
   "name": "create-continuum",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Start a Next.js + GSAP site with page transitions, and add Continuum recipes to it.",
   "type": "module",
   "bin": {
