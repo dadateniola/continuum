@@ -16,7 +16,7 @@ Pages are routes in a config (`defineSite({ routes })`), not folders in `app/`. 
 - `position: fixed` inside a page isn't fixed. Page overlays use `StagePortal` (+ `useStageModal`); fixed UI goes in the shell.
 - Import only from `@/transition`, `@/transition/presets`, `@/transition/advanced`, `@/transition/server`. Don't edit `transition/`.
 
-A new site starts from `starter/`: `npx github:dadateniola/continuum create my-site` copies it with the engine into a standalone project; `npx github:dadateniola/continuum add <recipe>` adds a recipe to it, and `update` brings library fixes without overwriting the site's own edits ([CLI](cli/README.md)).
+A new site starts from `starter/`: `npm create continuum@latest my-site` copies it with the engine into a standalone project; `npx create-continuum add <recipe>` adds a recipe to it, and `update` brings library fixes without overwriting the site's own edits ([CLI](cli/README.md)). The same commands also run from GitHub: `npx github:dadateniola/continuum <command>`.
 
 ## Docs
 

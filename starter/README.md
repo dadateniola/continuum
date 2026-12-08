@@ -53,10 +53,13 @@ The library's extras (shared elements, Picture, a loader, scroll reveals, a
 push panel, a hover preview, a debug panel) are one command away:
 
 ```bash
-npx github:dadateniola/continuum list            # what there is
-npx github:dadateniola/continuum add picture     # copy one in, with what it needs
-npx github:dadateniola/continuum update          # the library's fixes
+npx create-continuum list            # what there is
+npx create-continuum add picture     # copy one in, with what it needs
+npx create-continuum update          # the library's fixes
 ```
+
+Same commands straight from GitHub, without npm (always the latest `master`):
+`npx github:dadateniola/continuum <command>`, e.g. `npx github:dadateniola/continuum create my-site`.
 
 A recipe lands in `recipes/<name>/` and is yours to change. `update` never
 overwrites a file you've edited: where the library changed it too, it stops

@@ -30,7 +30,8 @@ Also:
 ## Setup
 
 **Adding it:** in a site made with the Continuum CLI, run
-`npx github:dadateniola/continuum add hover-preview`. It copies this folder and sets up
+`npx create-continuum add hover-preview`
+(or `npx github:dadateniola/continuum add hover-preview`). It copies this folder and sets up
 what it needs (shared files, npm packages, stylesheets). The steps below are
 for wiring it in, and for adding it by hand.
 

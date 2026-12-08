@@ -5,17 +5,26 @@ latest fixes. The library (this repo) holds everything; each site gets a
 copy of only what it uses, and the copy is the site's own code.
 
 ```bash
-npx github:dadateniola/continuum create my-site    # instead of create-next-app
+npm create continuum@latest my-site    # instead of create-next-app
 cd my-site
 npm run dev
 
-npx github:dadateniola/continuum list              # the recipes
-npx github:dadateniola/continuum add picture       # one of them, with what it needs
-npx github:dadateniola/continuum update            # later: fixes to the engine and recipes
+npx create-continuum list              # the recipes
+npx create-continuum add picture       # one of them, with what it needs
+npx create-continuum update            # later: fixes to the engine and recipes
 ```
 
-Needs Node 20+ and git, and (while the repo is private) a git login that can
-read it.
+Needs Node 20+ and git. The CLI is the npm package
+[`create-continuum`](https://www.npmjs.com/package/create-continuum); it
+downloads the library from this repo's `master` each time it runs (`--ref`
+picks another branch or tag).
+
+**Without npm:** the same commands run straight from GitHub:
+
+```bash
+npx github:dadateniola/continuum create my-site
+npx github:dadateniola/continuum add picture
+```
 
 ## Commands
 
@@ -84,16 +93,16 @@ A recipe is a folder in `recipes/` with a `recipe.json`
 ranges from this repo's `package.json`. Adding a recipe to the library is
 adding a folder: code, README, PROMPT.md, recipe.json.
 
-## Later: a shorter command
+## Releasing the CLI
 
-`cli/package.json` is ready to publish on its own as `create-continuum` (the
-name is free on npm). Then:
+Only needed when `cli/` itself changes (engine and recipe fixes reach sites
+from `master` without a release). Bump `version` in `cli/package.json`,
+commit, then push a matching tag; the Publish CLI workflow tests and
+publishes it:
 
 ```bash
-npm create continuum@latest my-site
+git tag cli-v0.1.2
+git push origin cli-v0.1.2
 ```
 
-and, if the starter adds it as a dev dependency, `npx continuum add picture`
-inside a site. Published on its own, the CLI downloads the library with
-`git clone` (`--repo`, `--ref`), so the repo must be public, or readable by
-whoever runs it.
+Or by hand, from `cli/`: `npm publish`.

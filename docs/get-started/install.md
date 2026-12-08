@@ -7,12 +7,13 @@ navigation between your pages fades.
 with this setup, two pages, Tailwind and tests, and installs its packages:
 
 ```bash
-npx github:dadateniola/continuum create my-site
+npm create continuum@latest my-site
 cd my-site && npm run dev
 ```
 
-Recipes come later, one command each (`npx github:dadateniola/continuum add
-picture`). See [the CLI](../../cli/README.md). The rest of this page is what
+Recipes come later, one command each (`npx create-continuum add picture`).
+Without npm, the same commands run from GitHub:
+`npx github:dadateniola/continuum create my-site`. See [the CLI](../../cli/README.md). The rest of this page is what
 that project contains, for adding the engine to an existing app by hand.
 
 ## The smallest code

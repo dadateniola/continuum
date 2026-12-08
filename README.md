@@ -16,11 +16,17 @@ npm run dev     # the demo site
 From any folder (no clone needed):
 
 ```bash
-npx github:dadateniola/continuum create my-site   # a new site, packages installed
+npm create continuum@latest my-site   # a new site, packages installed
 cd my-site
-npx github:dadateniola/continuum add picture      # a recipe, with what it needs
-npx github:dadateniola/continuum update           # later: the engine's and recipes' fixes
+npm run dev
+
+npx create-continuum list             # the recipes
+npx create-continuum add picture      # one of them, with what it needs
+npx create-continuum update           # later: the engine's and recipes' fixes
 ```
+
+Same commands straight from GitHub, without npm (always the latest `master`):
+`npx github:dadateniola/continuum <command>`, e.g. `npx github:dadateniola/continuum create my-site`.
 
 The site is its own project, with its own git repo: nothing of it stays in
 this repo. [`cli/README.md`](cli/README.md) explains the commands, and how

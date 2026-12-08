@@ -8,7 +8,8 @@ The site uses the continuum transition engine (`@/transition`). Don't edit
 
 ## Files
 
-If the site was made with the Continuum CLI, run `npx github:dadateniola/continuum add debug-panel`
+If the site was made with the Continuum CLI, run `npx create-continuum add debug-panel`
+(or `npx github:dadateniola/continuum add debug-panel`)
 in it: it copies these files and sets up what they need (shared files, npm
 packages, stylesheets). Otherwise, copy from the continuum repo, unchanged:
 
