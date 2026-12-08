@@ -1,0 +1,25 @@
+/* Picture (recipes/picture): its colours and timing. Import once in the
+   site's global CSS, then override any of these in your own :root. */
+
+:root {
+  /* The placeholder's tint, and the lighter tint it pulses to */
+  --picture-placeholder: #e7e5e1;
+  --picture-pulse: #f2f0ec;
+  /* The missing / failed icon and label */
+  --picture-indicator: #a29e95;
+  /* How long images (or their placeholders) take to fade */
+  --picture-fade: 600ms;
+  /* Hover zoom (`hover`): how it moves */
+  --picture-hover-duration: 1.2s;
+  --picture-hover-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes picture-pulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}

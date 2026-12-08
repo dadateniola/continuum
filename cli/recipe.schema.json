@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Continuum recipe",
+  "description": "recipes/<name>/recipe.json: what `continuum add <name>` copies and sets up besides the recipe's own folder.",
+  "type": "object",
+  "required": ["name", "description"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": {
+      "type": "string",
+      "description": "The folder name, and what `continuum add` takes."
+    },
+    "description": {
+      "type": "string",
+      "description": "One line, shown by `continuum list`."
+    },
+    "requires": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Other recipes this one imports. Added with it."
+    },
+    "shared": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Files outside recipes/ it imports, by repo path (e.g. utils/cn.ts). Copied if the site doesn't have them."
+    },
+    "dependencies": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "npm packages it needs. Versions come from the repo's package.json."
+    },
+    "css": {
+      "type": "string",
+      "description": "A stylesheet in the recipe's folder that app/globals.css must import after Tailwind."
+    }
+  }
+}

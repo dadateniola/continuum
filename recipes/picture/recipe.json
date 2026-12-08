@@ -1,0 +1,14 @@
+{
+  "$schema": "../../cli/recipe.schema.json",
+  "name": "picture",
+  "description": "An image in a frame: placeholder, missing and failed states, parallax, reveal, hover, art direction",
+  "requires": [],
+  "shared": [
+    "utils/cn.ts"
+  ],
+  "dependencies": [
+    "clsx",
+    "tailwind-merge"
+  ],
+  "css": "picture.css"
+}

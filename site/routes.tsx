@@ -1,49 +1,43 @@
 // Every page on the site, in one list. Adding a page = a component + one line.
 // Used by the server (404s, static params, titles), the stages and the navbar.
+// Their order here is the page order (`ctx.direction`).
 
 // Types
-import type { RouteDefinition } from "@/transition";
 import type { TransitionName } from "./transitions";
 
+// Imports
+import type { RouteDefinition } from "@/transition";
+import { defineGroup } from "@/transition/advanced";
+
 // Pages
-import Home from "@/components/pages/home";
-import About from "@/components/pages/about";
+import HomePage from "@/components/pages/home";
+import ProjectsPage from "@/components/pages/projects";
+import ProjectPage from "@/components/pages/project";
+import { PROJECTS, getProject } from "@/components/pages/data";
 
 export { default as NotFound } from "@/components/pages/not-found";
 
-export const routes: RouteDefinition<TransitionName>[] = [
-  { path: "/", label: "Home", component: Home, nav: true },
-  { path: "/about", label: "About", component: About, nav: true },
+// One site, one group. (Groups split a site into sections with their own
+// default transition; see defineGroup.)
+const site = defineGroup<TransitionName>({
+  id: "site",
+  label: "Continuum",
+  base: "/",
+  routes: [
+    { path: "", label: "Home", title: "Photography & art direction", component: HomePage, nav: true },
+    { path: "/projects", label: "Projects", title: "Projects", component: ProjectsPage, nav: true },
+    {
+      path: "/projects/:slug",
+      label: "Project",
+      component: ProjectPage,
+      staticParams: () => PROJECTS.map(({ slug }) => ({ slug })),
+      title: ({ slug }) => getProject(slug)?.title ?? "Project",
+    },
+  ],
+});
 
-  // Route options:
-  //   title       document title (string or (params) => string); defaults to label
-  //   transition  transition used when navigating TO this route
-  //   nav         show in the navbar
-  //
-  // Patterns: the page receives { params }, and only listed params exist
-  // (anything else is a 404):
-  //
-  //   {
-  //     path: "/work/:slug",
-  //     label: "Project",
-  //     component: Project,
-  //     staticParams: () => PROJECTS.map((p) => ({ slug: p.slug })),
-  //     title: ({ slug }) => PROJECTS.find((p) => p.slug === slug)!.title,
-  //   },
-  //
-  // Groups: routes under one prefix, with a shared default transition.
-  // Each route gets `group: "shop"`, handy for navbars and transition rules.
-  //
-  //   const shop = defineGroup<TransitionName>({
-  //     id: "shop",
-  //     label: "Shop",
-  //     base: "/shop",
-  //     transition: "slide",
-  //     routes: [
-  //       { path: "", label: "Shop", component: ShopHome },       // → /shop
-  //       { path: "/cart", label: "Cart", component: Cart },      // → /shop/cart
-  //     ],
-  //   });
-  //
-  //   then spread `...shop.routes` into the list above.
-];
+export const GROUPS = [site];
+
+export const routes: RouteDefinition<TransitionName>[] = GROUPS.flatMap(
+  (group) => group.routes,
+);

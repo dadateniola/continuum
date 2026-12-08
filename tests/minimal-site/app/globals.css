@@ -1,0 +1,6 @@
+@import "tailwindcss";
+/* The Picture recipe, for its test pages */
+@import "../../../recipes/picture/picture.css";
+
+/* The recipes' classes (the engine brings its own CSS) */
+@source "../../../recipes";

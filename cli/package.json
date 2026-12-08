@@ -1,0 +1,20 @@
+{
+  "name": "create-continuum",
+  "version": "0.1.0",
+  "description": "Start a Next.js + GSAP site with page transitions, and add Continuum recipes to it.",
+  "type": "module",
+  "bin": {
+    "create-continuum": "bin.mjs",
+    "continuum": "bin.mjs"
+  },
+  "files": [
+    "bin.mjs",
+    "commands",
+    "lib",
+    "recipe.schema.json",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

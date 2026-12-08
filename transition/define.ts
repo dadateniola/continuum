@@ -19,6 +19,19 @@ export const defineLayers = <const N extends string>(
 export const defineStage = <N extends string = never>(stage: StageConfig<N>) =>
   stage;
 
+/**
+ * One transition on its own (a preset, or one shared by several sites).
+ * Returns it unchanged; it only checks and types it.
+ *
+ * @example
+ * export const fadeUp = defineTransition({
+ *   enter: ({ stage }) => gsap.from(stage, { opacity: 0, y: 40, duration: 0.8 }),
+ * });
+ */
+export const defineTransition = <N extends string = string>(
+  transition: PageTransition<N>,
+) => transition;
+
 export const defineTransitions = <N extends string, const T extends string>(
   _stage: StageConfig<N>,
   transitions: Record<T, PageTransition<N>>,

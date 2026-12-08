@@ -16,6 +16,8 @@
 # next.js
 /.next/
 /out/
+/tests/minimal-site/.next/
+/starter/.next/
 
 # production
 /build
@@ -39,3 +41,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

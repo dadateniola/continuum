@@ -1,0 +1,13 @@
+{
+  "$schema": "../../cli/recipe.schema.json",
+  "name": "hover-preview",
+  "description": "An image that follows the pointer over a list",
+  "requires": [],
+  "shared": [
+    "utils/cn.ts"
+  ],
+  "dependencies": [
+    "clsx",
+    "tailwind-merge"
+  ]
+}

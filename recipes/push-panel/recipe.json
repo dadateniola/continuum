@@ -1,0 +1,8 @@
+{
+  "$schema": "../../cli/recipe.schema.json",
+  "name": "push-panel",
+  "description": "A menu or sheet under the pages, uncovered by pushing every page aside",
+  "requires": [],
+  "shared": [],
+  "dependencies": []
+}
