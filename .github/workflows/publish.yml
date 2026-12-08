@@ -1,0 +1,33 @@
+# Publishes the CLI (cli/) to npm as create-continuum when a tag like
+# cli-v0.1.1 is pushed. Uses npm trusted publishing: no token is stored;
+# npm checks that the release comes from this workflow in this repo.
+#
+# Release: bump "version" in cli/package.json, commit, then
+#   git tag cli-v0.1.1 && git push origin cli-v0.1.1
+name: Publish CLI
+
+on:
+  push:
+    tags: ["cli-v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Tag matches cli/package.json
+        run: |
+          version=$(node -p "require('./cli/package.json').version")
+          test "cli-v$version" = "$GITHUB_REF_NAME" || {
+            echo "Tag $GITHUB_REF_NAME doesn't match cli/package.json ($version)"; exit 1; }
+      - run: npm run test:cli
+      - run: npm publish
+        working-directory: cli

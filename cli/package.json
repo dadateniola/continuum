@@ -12,9 +12,25 @@
     "commands",
     "lib",
     "recipe.schema.json",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=20"
-  }
+  },
+  "license": "MIT",
+  "author": "Dada Teniola",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dadateniola/continuum.git",
+    "directory": "cli"
+  },
+  "homepage": "https://github.com/dadateniola/continuum#readme",
+  "keywords": [
+    "nextjs",
+    "gsap",
+    "page-transitions",
+    "create",
+    "cli"
+  ]
 }

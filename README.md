@@ -108,3 +108,8 @@ npx playwright install chromium
 
 Then `npm run test:e2e` (production build) or `npm run test:e2e:dev`
 (`next dev`). See `tests/README.md`.
+
+## Licence
+
+MIT: use it, change it, ship it, sell it. Keep the copyright notice in
+copies. See [LICENSE](LICENSE).
