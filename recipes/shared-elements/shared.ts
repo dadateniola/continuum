@@ -91,6 +91,32 @@ const whenLoaded = (img: HTMLImageElement | null, timeout: number) =>
     img.addEventListener("error", done, { once: true });
   });
 
+/**
+ * Where an end's image sits inside its frame, in % of the frame: the whole
+ * frame, unless something moved or scaled it (parallax, a zoom). The copy
+ * starts and lands with the image where each end shows it, so nothing jumps.
+ */
+const imageBox = (img: HTMLImageElement | null, frame: DOMRect) => {
+  if (!img || !frame.width || !frame.height) {
+    return { left: 0, top: 0, width: 100, height: 100 };
+  }
+  const rect = img.getBoundingClientRect();
+  return {
+    left: ((rect.left - frame.left) / frame.width) * 100,
+    top: ((rect.top - frame.top) / frame.height) * 100,
+    width: (rect.width / frame.width) * 100,
+    height: (rect.height / frame.height) * 100,
+  };
+};
+
+/** A box from imageBox as GSAP values (percentages of the copy). */
+const percent = (box: ReturnType<typeof imageBox>) => ({
+  left: `${box.left}%`,
+  top: `${box.top}%`,
+  width: `${box.width}%`,
+  height: `${box.height}%`,
+});
+
 export type FlightOptions = {
   duration?: number;
   ease?: string;
@@ -127,6 +153,8 @@ export const flyShared = (
   const toRect = to.getBoundingClientRect();
   const fromImg = from.querySelector("img");
   const toImg = to.querySelector("img");
+  const fromBox = imageBox(fromImg, fromRect);
+  const toBox = imageBox(toImg, toRect);
 
   // The copy: a box the size of `from`, with the image already loaded there
   const clone = document.createElement("div");
@@ -143,18 +171,19 @@ export const flyShared = (
     backgroundColor: getComputedStyle(from).backgroundColor,
   });
 
-  if (fromImg) {
-    const img = document.createElement("img");
-    img.src = fromImg.currentSrc || fromImg.src;
-    img.alt = "";
-    Object.assign(img.style, {
-      width: "100%",
-      height: "100%",
+  // The image inside the copy, placed (and later moved) like each end's
+  const cloneImg = fromImg ? document.createElement("img") : null;
+  if (fromImg && cloneImg) {
+    cloneImg.src = fromImg.currentSrc || fromImg.src;
+    cloneImg.alt = "";
+    Object.assign(cloneImg.style, {
+      position: "absolute",
+      maxWidth: "none",
       objectFit: "cover",
       objectPosition: getComputedStyle(toImg ?? fromImg).objectPosition,
       display: "block",
     });
-    clone.append(img);
+    clone.append(cloneImg);
   }
 
   to.dataset.sharedArrival = "true";
@@ -181,27 +210,38 @@ export const flyShared = (
     return anim;
   };
 
-  timeline
-    .set([from, to], { visibility: "hidden" }, 0)
-    .fromTo(
-      clone,
-      {
-        x: fromRect.left,
-        y: fromRect.top,
-        width: fromRect.width,
-        height: fromRect.height,
-      },
-      {
-        x: toRect.left,
-        y: toRect.top,
-        width: toRect.width,
-        height: toRect.height,
-        duration,
-        ease,
-        immediateRender: true,
-      },
+  timeline.set([from, to], { visibility: "hidden" }, 0).fromTo(
+    clone,
+    {
+      x: fromRect.left,
+      y: fromRect.top,
+      width: fromRect.width,
+      height: fromRect.height,
+    },
+    {
+      x: toRect.left,
+      y: toRect.top,
+      width: toRect.width,
+      height: toRect.height,
+      duration,
+      ease,
+      immediateRender: true,
+    },
+    0,
+  );
+
+  // The image inside, from where it sits in one end to where it sits in the
+  // other (the same as the box when nothing moves them)
+  if (cloneImg) {
+    timeline.fromTo(
+      cloneImg,
+      percent(fromBox),
+      { ...percent(toBox), duration, ease, immediateRender: true },
       0,
-    )
+    );
+  }
+
+  timeline
     // Landed: hold the whole enter until the real image is there
     .add(() => {
       if (toImg && toImg.complete && toImg.naturalWidth > 0) return;

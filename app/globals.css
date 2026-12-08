@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../recipes/picture/picture.css";
 
 /* Root */
 :root {
@@ -15,8 +16,11 @@
   --background: var(--paper); /* every page's ground */
   --foreground: var(--ink);
 
-  /* Image fade-in once loaded */
-  --image-fade: 700ms;
+  /* Picture (recipes/picture/picture.css): placeholder, pulse, icon, fade */
+  --picture-placeholder: var(--placeholder);
+  --picture-pulse: #e5e2dc;
+  --picture-indicator: var(--muted);
+  --picture-fade: 700ms;
 }
 
 /* Theme */
@@ -34,18 +38,8 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-line-inverse: var(--line-inverse);
-  --color-placeholder: var(--placeholder);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-
-  /* Loading pulse for image frames */
-  --animate-image-pulse: image-pulse 1.6s ease-in-out infinite;
-
-  @keyframes image-pulse {
-    50% {
-      opacity: 0.55;
-    }
-  }
 }
 
 /* Utilities */

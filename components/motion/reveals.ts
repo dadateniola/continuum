@@ -3,15 +3,14 @@
 // Scroll reveals, declared in markup. One call per page sets up everything
 // marked inside it:
 //
-//   data-reveal="image"    frame opens from the bottom, image settles from a zoom
-//                          (Picture's `reveal` prop)
 //   data-reveal="lines"    text rises line by line from behind a mask
 //   data-reveal="words"    words light up one by one as you scroll through
 //   data-reveal="fade"     fades and rises a little
 //   data-reveal="stagger"  same, for each direct child in turn
 //   data-reveal="rule"     a line draws itself from the left
-//   data-parallax          the image drifts slower than the page
-//                          (Picture's `parallax` prop)
+//
+// Images reveal and drift through Picture itself (its `reveal` and
+// `parallax` props, recipes/picture).
 //
 // Above the fold belongs to the page's intro (useStageGSAP with `intro`), not here.
 // A reveal already on screen when the page arrives waits for the page to be
@@ -21,14 +20,6 @@
 // Imports
 import { useStage, useStageGSAP, prefersReducedMotion } from "@/transition";
 import { gsap, ScrollTrigger, SplitText } from "@/lib/gsap";
-
-/** A shared element landed here: the flight was its reveal. */
-const hasArrived = (element: Element) =>
-  element.matches("[data-shared-arrival]") ||
-  element.querySelector("[data-shared-arrival]") !== null;
-
-/** Scale images with parallax keep, so drifting never shows an edge. */
-const PARALLAX_SCALE = 1.14;
 
 /** Trigger settings for a one-off reveal: plays once, once the page is revealed. */
 const once = (
@@ -54,60 +45,6 @@ export const useReveals = () => {
 
   useStageGSAP(({ q, st }) => {
     if (prefersReducedMotion()) return;
-
-    // Parallax first: reveals below settle to its scale
-    q("[data-parallax]").forEach((frame) => {
-      const image = frame.querySelector("img");
-      if (!image) return;
-
-      gsap.set(image, { scale: PARALLAX_SCALE });
-      gsap.fromTo(
-        image,
-        { yPercent: -6 },
-        {
-          yPercent: 6,
-          ease: "none",
-          scrollTrigger: {
-            trigger: frame,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
-          },
-        },
-      );
-    });
-
-    q('[data-reveal="image"]').forEach((frame) => {
-      const image = frame.querySelector("img");
-      const rest = frame.hasAttribute("data-parallax") ? PARALLAX_SCALE : 1;
-
-      const reveal = gsap
-        .timeline({ paused: true })
-        .fromTo(
-          frame,
-          { clipPath: "inset(100% 0% 0% 0%)" },
-          {
-            clipPath: "inset(0% 0% 0% 0%)",
-            duration: 1.4,
-            ease: "expo.inOut",
-          },
-        )
-        .fromTo(
-          image,
-          { scale: rest + 0.2 },
-          { scale: rest, duration: 1.8, ease: "expo.out" },
-          0.15,
-        );
-
-      ScrollTrigger.create(
-        once(
-          frame,
-          "top 92%",
-          () => (hasArrived(frame) ? reveal.progress(1) : reveal.play()),
-          onReveal,
-        ),
-      );
-    });
 
     q('[data-reveal="lines"]').forEach((element) => {
       SplitText.create(element, {

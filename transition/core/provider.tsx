@@ -219,6 +219,9 @@ export const TransitionProvider = ({
 };
 
 // Hook
+/** The engine, or null outside TransitionProvider (engine use only). */
+export const useOptionalTransitionEngine = () => useContext(EngineContext);
+
 export const useTransitionEngine = () => {
   const context = useContext(EngineContext);
   if (!context) {

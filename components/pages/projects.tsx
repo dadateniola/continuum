@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 
 // Imports
 import { cn } from "@/utils/cn";
-import Picture from "@/components/ui/picture";
+import { Picture } from "@/recipes/picture";
 import { Lines } from "@/components/motion/lines";
 import { Footer } from "@/components/layout/footer";
 import { useReveals } from "@/components/motion/reveals";
@@ -90,7 +90,7 @@ const ProjectCard = ({
       {...project.hero}
       ratio={ratio}
       sizes="(min-width: 768px) 45vw, 100vw"
-      sharedId={`project-${project.slug}`}
+      shared={`project-${project.slug}`}
       reveal
       parallax
     />

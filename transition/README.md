@@ -7,7 +7,7 @@ from one of three entry points and configures the rest in `site/`.
 | --- | --- |
 | `@/transition` | what every site uses: the provider, stages, page hooks, `defineSite`, `defineTransition` |
 | `@/transition/presets` | ready-made transitions: `fade`, `slide`, `lift`, `curtain`, `uncover` |
-| `@/transition/advanced` | custom work: layers, groups, the viewport (menus, sheets), takeovers, modals, the intro gate |
+| `@/transition/advanced` | custom work: layers, groups, the viewport (menus, sheets), takeovers, modals, the intro gate, `useOptionalStage` for components used inside and outside pages |
 | `@/transition/server` | route helpers for server code in `app/` (no client components attached) |
 
 ## Layout
@@ -32,7 +32,7 @@ core/             how it works inside
   routing.ts        matching paths to routes, params, titles, transition rules
   stages.tsx        <Stages>: the viewport and every mounted page
   stage.tsx         one page: wires the pieces below, runs enter / exit
-  stage-context.ts  what a page knows about its stage (useStage, scrollTo)
+  stage-context.ts  what a page knows about its stage (useStage, useOptionalStage, scrollTo)
   stage-reveal.ts   the moment a page's intro may start
   stage-scroll.ts   smooth scroll per page, and Back/Forward positions
   stage-modals.ts   modals inside a page lock it

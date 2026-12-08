@@ -8,7 +8,7 @@
 import { useRef, useCallback, useEffectEvent, useLayoutEffect } from "react";
 import type { Query } from "./core/stage-context";
 import { useStage } from "./core/stage-context";
-import { useTransitionEngine } from "./core/provider";
+import { useOptionalTransitionEngine } from "./core/provider";
 import { prefersReducedMotion } from "./motion";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 
@@ -148,9 +148,15 @@ export const useStageLayoutEffect = (
 
 /**
  * For a loader covering the first paint: holds the first page's intro
- * (`useStageGSAP(…, { intro: true })`) from mount until the returned `release()` is called, or
- * the loader unmounts. Call release when the page starts to show (the loader
- * begins to lift), so the intro plays as it's uncovered.
+ * (`useStageGSAP(…, { intro: true })`) from mount until the returned
+ * `release()` is called, or the loader unmounts. Call release when the page
+ * starts to show (the loader begins to lift), so the intro plays as it's
+ * uncovered.
+ *
+ * Anything else the first intro should wait for can hold it too (a hero
+ * image until it loads). Pass `enabled: false` to not hold. Only the first
+ * load has a gate: later holds change nothing. Outside TransitionProvider
+ * it does nothing.
  *
  * @example
  * const release = useIntroHold();
@@ -158,15 +164,16 @@ export const useStageLayoutEffect = (
  *   gsap.timeline().to(".count", { … }).add(release).to(".loader", { yPercent: -100 });
  * });
  */
-export const useIntroHold = () => {
-  const { holdIntro } = useTransitionEngine();
+export const useIntroHold = (enabled = true) => {
+  const holdIntro = useOptionalTransitionEngine()?.holdIntro;
   const releaseRef = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
+    if (!enabled || !holdIntro) return;
     const release = holdIntro();
     releaseRef.current = release;
     return release;
-  }, [holdIntro]);
+  }, [enabled, holdIntro]);
 
   return useCallback(() => releaseRef.current?.(), []);
 };

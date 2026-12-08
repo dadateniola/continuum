@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { RouteComponentProps } from "@/transition";
 
 // Imports
-import Picture from "@/components/ui/picture";
+import { Picture } from "@/recipes/picture";
 import { Lines } from "@/components/motion/lines";
 import { useReveals } from "@/components/motion/reveals";
 import { gsap } from "@/lib/gsap";
@@ -110,7 +110,7 @@ const ProjectPage = ({ params }: RouteComponentProps) => {
               alt={project.hero.alt}
               sizes="100vw"
               preload
-              sharedId={`project-${project.slug}`}
+              shared={`project-${project.slug}`}
               className="absolute inset-0"
             />
           </div>
@@ -241,7 +241,7 @@ const ProjectPage = ({ params }: RouteComponentProps) => {
                 src={next.hero.src}
                 alt={next.hero.alt}
                 sizes="100vw"
-                sharedId={`project-${next.slug}`}
+                shared={`project-${next.slug}`}
                 className="w-full h-[70svh]"
               />
             </div>

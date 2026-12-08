@@ -76,9 +76,16 @@ export type StageApi = {
 // Context
 export const StageContext = createContext<StageApi | null>(null);
 
-// Hook
+// Hooks
 export const useStage = () => {
   const context = useContext(StageContext);
   if (!context) throw new Error("useStage must be used inside a Stage");
   return context;
 };
+
+/**
+ * `useStage()`, or null outside a page (the navbar, a menu, a loader). For
+ * components used in both places: an image inside a page scrolls with that
+ * page's scroller; outside one, with the window.
+ */
+export const useOptionalStage = () => useContext(StageContext);

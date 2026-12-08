@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 
 // Imports
 import { cn } from "@/utils/cn";
-import Picture from "@/components/ui/picture";
+import { Picture } from "@/recipes/picture";
 import { LocalTime } from "@/components/ui/local-time";
 import { ui, useUi } from "@/components/shell/ui-store";
 import { usePushPanel } from "@/components/shell/push-panel";
@@ -117,7 +117,8 @@ export const Menu = () => {
                     src={project.hero.src}
                     alt=""
                     sizes="64px"
-                    className="w-12 h-14 shrink-0 bg-ink-soft"
+                    // Dark placeholder: the menu is dark
+                    className="w-12 h-14 shrink-0 [--picture-placeholder:var(--color-ink-soft)] [--picture-pulse:var(--color-ink)]"
                   />
                   <span className="text-[15px] leading-tight">
                     {project.title}

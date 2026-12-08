@@ -49,6 +49,7 @@ demo site uses them all, so the tests cover them.
 | Recipe | What it adds |
 | --- | --- |
 | `shared-elements` | an image flies from one page into its place on the next, and back on Back |
+| `picture` | an image in a frame: placeholder, missing/failed states, parallax, reveal, hover, art direction, site-wide defaults |
 
 ## Rules worth knowing
 
