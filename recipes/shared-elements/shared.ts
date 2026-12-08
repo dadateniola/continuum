@@ -2,9 +2,12 @@
 // to the page coming in (a card's image growing into a hero). Pages mark both
 // ends with the same id; a transition finds the pair and flies a copy of the
 // image between them, above everything, while the pages do their own thing.
+//
+// Built only on the engine's public API: `els.previous` (the page being left)
+// and `ctx.onEnd` (drop the flight if the enter stops early).
 
 // Types
-import type { StageElements } from "./types";
+import type { EnterContext, StageElements } from "@/transition";
 
 // Imports
 import { gsap } from "@/lib/gsap";
@@ -75,9 +78,6 @@ export const findSharedPair = (
   return null;
 };
 
-/** Flights in progress, per page coming in, so an interrupt can drop them. */
-const flights = new WeakMap<HTMLElement, Set<() => void>>();
-
 /** Resolves when the image has loaded (or failed), at most after `timeout`. */
 const whenLoaded = (img: HTMLImageElement | null, timeout: number) =>
   new Promise<void>((resolve) => {
@@ -109,12 +109,12 @@ export type FlightOptions = {
  *
  * Returns a timeline for `enter` to include: the page counts as entered once
  * the hand-over is done. Marks the destination `data-shared-arrival`, so
- * scroll reveals can leave it alone. `page` is the entering stage: if its
- * enter is cut off or undone, the engine drops the flight (`cancelFlights`).
+ * scroll reveals can leave it alone. Pass the enter's `ctx`: if the enter is
+ * cut off or undone, the copy is removed and both ends shown again.
  */
 export const flyShared = (
   pair: SharedPair,
-  page: HTMLElement,
+  { onEnd }: Pick<EnterContext, "onEnd">,
   {
     duration = 1.1,
     ease = "expo.inOut",
@@ -162,13 +162,13 @@ export const flyShared = (
 
   let alive = true;
   const cleanup = () => {
+    if (!alive) return;
     alive = false;
     clone.remove();
     gsap.set([from, to], { clearProps: "visibility" });
-    flights.get(page)?.delete(cleanup);
   };
-  if (!flights.has(page)) flights.set(page, new Set());
-  flights.get(page)!.add(cleanup);
+  // The enter stopping, for any reason, ends the flight (a no-op once landed)
+  onEnd(cleanup);
 
   const timeline = gsap.timeline();
 
@@ -216,12 +216,4 @@ export const flyShared = (
     .add(cleanup);
 
   return timeline;
-};
-
-/**
- * Drops every flight heading into this page. The stage calls it whenever its
- * enter stops (finished, cut off, or undone in Strict Mode).
- */
-export const cancelFlights = (page: HTMLElement) => {
-  flights.get(page)?.forEach((cleanup) => cleanup());
 };

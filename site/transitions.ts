@@ -28,7 +28,7 @@ import { stage } from "./stage";
 import { gsap } from "@/lib/gsap";
 import { defineTransitions } from "@/transition";
 import { fade, slide, lift, curtain, uncover } from "@/transition/presets";
-import { flyShared, cancelFlights, findSharedPair } from "@/transition/shared";
+import { sharedTransition } from "@/recipes/shared-elements/transition";
 
 // Helpers
 // Last pointer-down, so radial effects can start where the user clicked.
@@ -74,9 +74,6 @@ const settle = (overrides: gsap.TweenVars = {}): gsap.TweenVars => ({
   ...overrides,
 });
 
-// Lift's timing, for the shared transition's exit (lift itself is a preset)
-const LIFT = { duration: 1.2, ease: "expo.inOut" };
-
 export const transitions = defineTransitions(stage, {
   // Family 0 — the demo site's own ------------------------------------------
 
@@ -84,45 +81,11 @@ export const transitions = defineTransitions(stage, {
   // edge, its content rising slower; the old page drifts up and darkens.
   lift,
 
-  // Shared element: an image on the old page (a card, the next-case band)
-  // flies into its place on the new one (the project hero), above everything,
-  // while the new page fades in under it. Back runs it the other way (hero
-  // to card), on the restored scroll position. No pair on screen: lift.
-  shared: {
-    enter: (els, ctx) => {
-      const pair = findSharedPair(els);
-      if (!pair) return lift.enter(els, ctx);
-
-      // The flying copy lives outside the page: drop it if this enter stops
-      // before landing (cut off, or undone in Strict Mode).
-      ctx.onEnd(() => cancelFlights(els.stage));
-
-      return gsap
-        .timeline()
-        .add(flyShared(pair, els.stage, { duration: 1.2 }), 0)
-        .fromTo(
-          els.stage,
-          { opacity: 0 },
-          { opacity: 1, duration: 0.7, ease: "power2.inOut" },
-          0.3,
-        );
-    },
-    reveal: 0.7,
-    // Cut off: finish fading in, or opening if it lifted (the engine drops
-    // the flight)
-    interrupt: ({ stage, scroller }) =>
-      gsap
-        .timeline({ defaults: tidy() })
-        .to(stage, { clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }, 0)
-        .to(scroller, { yPercent: 0 }, 0),
-    // The old page barely moves (the image is leaving it), and darkens
-    exit: ({ stage, scroller, layers }, { direction }) =>
-      gsap
-        .timeline({ defaults: LIFT })
-        .to(stage, settle(), 0)
-        .to(scroller, { yPercent: -6 * direction }, 0)
-        .to(layers.overlay, { opacity: 0.45 }, 0),
-  },
+  // Shared element (recipes/shared-elements): an image on the old page (a
+  // card, the next-case band) flies into its place on the new one (the
+  // project hero), while the new page fades in under it. Back runs it the
+  // other way. No pair on screen: lift.
+  shared: sharedTransition(),
 
   // The engine's presets (@/transition/presets), for the debug panel -------
   // They use the stage's `overlay` and `curtain` layers (stage.tsx).

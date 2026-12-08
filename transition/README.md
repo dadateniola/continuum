@@ -20,7 +20,6 @@ hooks.ts          page hooks: useStageGSAP (and its intro mode), useIntroHold
 define.ts         defineSite, defineTransition(s), defineStage, defineLayers, defineGroup
 types.ts          public types
 motion.ts         reduced motion and the built-in crossfade
-shared.ts         shared elements (moving to a recipe)
 
 presets/          ready-made transitions, one per file (plain GSAP: copy to change)
   utils.ts          optionalLayer, settle, tidy: what the presets share

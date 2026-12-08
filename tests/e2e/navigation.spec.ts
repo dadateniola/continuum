@@ -65,6 +65,22 @@ test("leaving a project with no shared pair on screen lifts instead of flying", 
   await expectSettled(page, { path: "/projects" });
 });
 
+test("a flight cut off by Back leaves no copy behind", async ({
+  page,
+}, testInfo) => {
+  test.skip(isReducedMotion(testInfo), "no flights under reduced motion");
+  const flight = page.locator("[data-shared-flight]");
+
+  await openFirstPage(page, "/");
+  await scrollActiveTo(page, '[data-shared="project-cobbled-hours"]');
+  await clickInActive(page, 'a[href="/projects/cobbled-hours"]');
+  await expect(flight, "the card's image is flying").toHaveCount(1);
+
+  // Mid-flight: the copy is removed and both ends are shown again
+  await page.goBack();
+  await expectSettled(page, { path: "/" });
+});
+
 test("rapid navigation always ends on one clean page", async ({ page }) => {
   await openFirstPage(page, "/");
   const spam = page.getByRole("button", { name: /^Spam/ });

@@ -39,6 +39,17 @@ npm run dev
   It waits, paused, until the page is revealed by its transition.
 - **Scroll a page:** `const { scrollTo } = useStage(); scrollTo(0)`.
 
+## Recipes
+
+Features built on the engine's public API, one folder each in `recipes/`.
+Copy a folder into a site to use it; each has a README (what it does, how
+to wire it in) and a PROMPT.md (the same, as an instruction for an AI). The
+demo site uses them all, so the tests cover them.
+
+| Recipe | What it adds |
+| --- | --- |
+| `shared-elements` | an image flies from one page into its place on the next, and back on Back |
+
 ## Rules worth knowing
 
 - Pages are routes in `site/routes.tsx`, not folders in `app/`. The engine

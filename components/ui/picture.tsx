@@ -5,7 +5,7 @@ import { useState } from "react";
 
 // Imports
 import { cn } from "@/utils/cn";
-import { shared } from "@/transition/shared";
+import { shared } from "@/recipes/shared-elements/shared";
 
 type PictureProps = {
   src: string;
@@ -26,7 +26,7 @@ type PictureProps = {
   imageClassName?: string;
   /**
    * Shared element id: the frame flies to / from the element with the same
-   * id on the next page (see `shared` in the engine).
+   * id on the next page (recipes/shared-elements).
    */
   sharedId?: string;
   /**

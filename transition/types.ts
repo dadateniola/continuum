@@ -75,7 +75,7 @@ export type StageElements<N extends string = string> = {
    * In `enter`: the stage of the page this navigation is leaving (null on
    * an exit, or if it's already gone). Read it, don't animate it: it has its
    * own exit. Shared element transitions find their pairs here
-   * (`findSharedPair`).
+   * (recipes/shared-elements).
    */
   previous: HTMLDivElement | null;
 };
